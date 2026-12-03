@@ -56,6 +56,8 @@ class SubtaskModel extends \Kanboard\Model\SubtaskModel
     {
         $this->backdatingRefusal = '';
 
+        $values = $this->applyAuthority($values);
+
         if (! empty($values['id'])) {
             $existing = $this->getById($values['id']);
 
@@ -69,6 +71,71 @@ class SubtaskModel extends \Kanboard\Model\SubtaskModel
         }
 
         return parent::update($values, $fire_events);
+    }
+
+    /**
+     * Strip anything the person asking is not allowed to change.
+     *
+     * SubtaskController::update() performs no role check whatsoever - it
+     * validates the shape of the input and saves it - and core's
+     * SubtaskModel does not either. The only gate is the access map, which
+     * admits Project Member, which is every custom role. So the assignee
+     * restriction that AuthorityHelper and the grid's owner pill both
+     * describe was, until this method existed, decorative: anyone who could
+     * reach the edit form could hand a subtask to anybody.
+     *
+     * Enforced here rather than in the controller because the controller is
+     * core and cannot be overridden by a plugin, while this model already is.
+     * Every route into a subtask update - the form, the status toggle, the
+     * grid pills - comes through here.
+     *
+     * Only user_id is removed, not the whole update: the form does not show
+     * that field to someone who may not set it, so a value arriving from such
+     * a person is either a stale form or a hand-made POST. Dropping the field
+     * and saving the rest is the behaviour that surprises nobody.
+     *
+     * @param  array $values
+     * @return array
+     */
+    protected function applyAuthority(array $values)
+    {
+        /* No session means the CLI: the reminder job and the console commands
+           act as the system, not as a person, and must not be second-guessed
+           by a permission written for a browser. */
+        if (! isset($this->userSession) || ! $this->userSession->isLogged()) {
+            return $values;
+        }
+
+        if (! array_key_exists('user_id', $values)) {
+            return $values;
+        }
+
+        $taskId = 0;
+
+        if (! empty($values['task_id'])) {
+            $taskId = (int) $values['task_id'];
+        } elseif (! empty($values['id'])) {
+            $existing = $this->getById($values['id']);
+            $taskId   = empty($existing['task_id']) ? 0 : (int) $existing['task_id'];
+        }
+
+        /* Cannot work out which project this belongs to, so cannot work out
+           whether this person may reassign it. Fail closed: drop the
+           privileged field and let the rest of the update through. Granting
+           a permission you were unable to check is how these things go
+           wrong quietly. */
+        if ($taskId === 0) {
+            unset($values['user_id']);
+            return $values;
+        }
+
+        $task = $this->taskFinderModel->getById($taskId);
+
+        if (empty($task) || ! $this->helper->authority->canAssignSubtask($task['project_id'])) {
+            unset($values['user_id']);
+        }
+
+        return $values;
     }
 
     /**

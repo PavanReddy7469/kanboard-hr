@@ -268,29 +268,33 @@ $sortLink = function ($column, $label) use ($base, $order, $direction) {
                                        the panel.
 
                                        It is the same modal the panel's pencil
-                                       already uses, and the same predicate that
-                                       governs the status pill two cells along -
-                                       so a row never offers a control that the
-                                       controller will refuse. Anyone who cannot
-                                       edit it still reads it, as before. */
+                                       already uses, and it is offered to
+                                       everyone: opening a thing to look at it
+                                       is not a privilege, and a role that may
+                                       not change it should still be able to
+                                       read its dates without hunting through
+                                       the parent task.
+
+                                       What each person may then CHANGE is
+                                       decided inside - the form hides the
+                                       assignee from anyone who may not
+                                       reassign, and SubtaskModel::update()
+                                       enforces the same thing on the way in,
+                                       so the hiding is not the protection. */
                                     ?>
-                                    <?php if ($this->authority->canSetSubtaskStatus($row, $sub)): ?>
-                                        <?= $this->url->link(
-                                            $this->text->e($sub['title']),
-                                            'SubtaskController',
-                                            'edit',
-                                            array(
-                                                'task_id'    => $row['id'],
-                                                'project_id' => $project['id'],
-                                                'subtask_id' => $sub['id'],
-                                            ),
-                                            false,
-                                            'zg-subtitle js-modal-medium',
-                                            t('Edit this subtask')
-                                        ) ?>
-                                    <?php else: ?>
-                                        <span class="zg-subtitle"><?= $this->text->e($sub['title']) ?></span>
-                                    <?php endif ?>
+                                    <?= $this->url->link(
+                                        $this->text->e($sub['title']),
+                                        'SubtaskController',
+                                        'edit',
+                                        array(
+                                            'task_id'    => $row['id'],
+                                            'project_id' => $project['id'],
+                                            'subtask_id' => $sub['id'],
+                                        ),
+                                        false,
+                                        'zg-subtitle js-modal-medium',
+                                        t('Open this subtask')
+                                    ) ?>
                                 </td>
                                 <td class="zg-col-owner">
                                     <?= $this->render('TaskManager:grid/status_select', array(

@@ -191,6 +191,41 @@ class AuthorityHelper extends Base
     }
 
     /**
+     * Changing a subtask's content - its title, its dates, its status.
+     *
+     * The same rule as ticking it off, and deliberately delegated rather
+     * than copied: the owner resolution underneath is fiddly (user_id on
+     * Kanboard's records, owner_id on the rows the grid builds) and two
+     * copies of it would drift. A separate name because the two questions
+     * are not the same question, and one may need to move without the other.
+     *
+     * @param  array $task
+     * @param  array $subtask
+     * @return boolean
+     */
+    public function canEditSubtask(array $task, array $subtask)
+    {
+        return $this->canSetSubtaskStatus($task, $subtask);
+    }
+
+    /**
+     * Handing a subtask to somebody else.
+     *
+     * Management only, matching canSetOwner() for tasks. Moving work between
+     * people is how a queue is managed, so it is a lead's decision and not
+     * the decision of whoever currently holds the work. The grid's owner pill
+     * has always enforced this; until now the edit form did not, which made
+     * the pill's restriction decorative.
+     *
+     * @param  integer $projectId
+     * @return boolean
+     */
+    public function canAssignSubtask($projectId)
+    {
+        return $this->isManager((int) $projectId);
+    }
+
+    /**
      * Approving a completion report. The report is submitted "for
      * verification by the manager", so this is the same group.
      *

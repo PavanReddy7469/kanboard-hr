@@ -112,6 +112,11 @@ class Plugin extends Base
         // strip is one coherent set instead of core's three plus ours.
         $this->template->setTemplateOverride('project_header/views', 'TaskManager:project_header/all_views');
 
+        /* The subtask edit form, with the assignee shown only to somebody who
+           may actually reassign. Overridden rather than hooked because the
+           field has to be REMOVED, and a hook can only add. */
+        $this->template->setTemplateOverride('subtask/edit', 'TaskManager:subtask/edit');
+
         /* Which milestone and which task list a task belongs to. The columns
            have existed since version 2 of this plugin and the overview has
            always read them, but until now nothing anywhere could set them,
