@@ -222,3 +222,95 @@
         document.body.removeChild(ta);
     }
 }());
+
+/* Attaching files from the panel's Documents tab.
+   
+   Core's own uploader posts fine but then throws updating the page (see the
+   comment in panel_documents.php), leaving the bar at 0% and the queue on
+   screen. This does the same job through the endpoint the description paste
+   already uses, one file at a time, and reloads the panel when it is done so
+   the new rows actually appear. */
+(function () {
+    'use strict';
+
+    function statusLine() {
+        return document.querySelector('.tm-upload-status');
+    }
+
+    function say(text) {
+        var el = statusLine();
+        if (!el) { return; }
+        el.textContent = text;
+        el.hidden = text === '';
+    }
+
+    /* Sequential, not parallel: four large files at once on an office
+       connection is how an upload times out, and the count reads honestly
+       when they go one after another. */
+    function uploadAll(files, url, labels, done) {
+        var i = 0;
+        var failures = [];
+
+        function next() {
+            if (i >= files.length) { done(failures); return; }
+
+            var file = files[i];
+            say(labels.uploading + ' ' + (i + 1) + '/' + files.length + ': ' + file.name);
+
+            var body = new FormData();
+            body.append('file', file);
+
+            fetch(url, { method: 'POST', body: body, credentials: 'same-origin' })
+                .then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
+                .then(function () { i++; next(); })
+                .catch(function () { failures.push(file.name); i++; next(); });
+        }
+
+        next();
+    }
+
+    /* Reload the panel by clicking its own Documents tab.
+    
+       Deliberately NOT by fetching the fragment and setting innerHTML here:
+       task-panel.js binds the close button and the tab handlers after every
+       load, and a panel this file swapped in would have none of them - the
+       tabs would go dead and only a page reload would bring them back. Its
+       own click handler re-fetches and re-binds, which is exactly what is
+       wanted, so the honest move is to ask it rather than imitate it. */
+    function refreshPanel() {
+        var tab = [].slice.call(document.querySelectorAll('.zp-panel .zp-tab'))
+            .filter(function (t) { return /document/i.test(t.textContent || ''); })[0];
+
+        if (tab) { tab.click(); } else { window.location.reload(); }
+    }
+
+    document.addEventListener('change', function (e) {
+        var input = e.target;
+
+        if (!input || input.id !== 'tm-file-input' || !input.files || input.files.length === 0) {
+            return;
+        }
+
+        var url = input.getAttribute('data-tm-attach-url');
+        var labels = {
+            uploading: input.getAttribute('data-tm-uploading') || 'Uploading',
+            failed: input.getAttribute('data-tm-failed') || 'could not be uploaded'
+        };
+
+        var files = Array.prototype.slice.call(input.files);
+
+        /* Clear it, or choosing the same file twice in a row fires no change
+           event and looks like nothing happened. */
+        input.value = '';
+
+        uploadAll(files, url, labels, function (failures) {
+            if (failures.length > 0) {
+                say(failures.join(', ') + ' ' + labels.failed);
+                return;
+            }
+
+            say('');
+            refreshPanel();
+        });
+    });
+}());

@@ -23,8 +23,25 @@
             </span>
         </a>
 
-        <a class="zp-docbtn js-modal-medium"
-           href="<?= $this->url->href('TaskFileController', 'create', array('task_id' => $task['id'], 'project_id' => $task['project_id'])) ?>">
+        <?php
+        /* Our own uploader, not core's modal.
+         *
+         * Core's js-file-upload component posts correctly - the file really
+         * does arrive and really is stored - but then updates the page by
+         * calling element.parentNode.replaceChild() on a node it captured
+         * earlier. Inside this panel that node has no parent, so it throws
+         * "Cannot read properties of null", the progress bar never leaves
+         * 0%, and the queue never clears. It looks like a failed upload, so
+         * people press the button again, and every one of those retries
+         * silently succeeds - which is how a task ends up with the same
+         * attachment four times.
+         *
+         * The component lives in core's compiled app.min.js, which upstream
+         * replaces wholesale on upgrade, so it cannot be patched. A file
+         * input and our own endpoint are a dozen lines and behave.
+         */
+        ?>
+        <label class="zp-docbtn" for="tm-file-input" style="cursor: pointer;">
             <i class="fa fa-upload" aria-hidden="true"></i>
             <span>
                 <strong><?= t('Upload a file') ?></strong>
@@ -37,7 +54,14 @@
                     <?= $max_size > 0 ? t('PDF, Word, images - up to %s', $this->text->bytes($max_size)) : t('Stored with this task') ?>
                 </em>
             </span>
-        </a>
+        </label>
+
+        <input type="file" id="tm-file-input" multiple hidden
+               data-tm-attach-url="<?= $this->url->href('DescriptionUploadController', 'upload', array('plugin' => 'TaskManager', 'task_id' => $task['id'], 'csrf_token' => $this->app->getToken()->getReusableCSRFToken())) ?>"
+               data-tm-uploading="<?= t('Uploading') ?>"
+               data-tm-failed="<?= t('could not be uploaded') ?>">
+
+        <div class="tm-upload-status zp-muted" hidden></div>
     </div>
 <?php endif ?>
 
