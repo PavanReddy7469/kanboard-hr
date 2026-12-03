@@ -19,6 +19,5 @@ if ($taskId > 0):
 <div class="tm-upload-config"
      hidden
      data-tm-upload-url="<?= $this->url->href('DescriptionUploadController', 'upload', array('plugin' => 'TaskManager', 'task_id' => $taskId, 'csrf_token' => $this->app->getToken()->getReusableCSRFToken())) ?>"
-     data-tm-upload-busy="<?= t('Uploading %s...') ?>"
      data-tm-upload-failed="<?= t('Upload failed') ?>"></div>
 <?php endif ?>
