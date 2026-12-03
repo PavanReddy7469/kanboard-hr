@@ -258,7 +258,39 @@ $sortLink = function ($column, $label) use ($base, $order, $direction) {
                                     <span class="zg-subbranch <?= $subIndex === count($row['subtasks']) - 1 ? 'is-last' : '' ?>" aria-hidden="true"></span>
                                 </td>
                                 <td class="zg-col-title">
-                                    <span class="zg-subtitle"><?= $this->text->e($sub['title']) ?></span>
+                                    <?php
+                                    /* The title opens the subtask for editing,
+                                       which is the whole of PMO-019 and PMO-030:
+                                       a subtask was a <span>, so there was
+                                       nothing to click and no way to change its
+                                       title, assignee or dates without first
+                                       opening its parent task and finding it in
+                                       the panel.
+
+                                       It is the same modal the panel's pencil
+                                       already uses, and the same predicate that
+                                       governs the status pill two cells along -
+                                       so a row never offers a control that the
+                                       controller will refuse. Anyone who cannot
+                                       edit it still reads it, as before. */
+                                    ?>
+                                    <?php if ($this->authority->canSetSubtaskStatus($row, $sub)): ?>
+                                        <?= $this->url->link(
+                                            $this->text->e($sub['title']),
+                                            'SubtaskController',
+                                            'edit',
+                                            array(
+                                                'task_id'    => $row['id'],
+                                                'project_id' => $project['id'],
+                                                'subtask_id' => $sub['id'],
+                                            ),
+                                            false,
+                                            'zg-subtitle js-modal-medium',
+                                            t('Edit this subtask')
+                                        ) ?>
+                                    <?php else: ?>
+                                        <span class="zg-subtitle"><?= $this->text->e($sub['title']) ?></span>
+                                    <?php endif ?>
                                 </td>
                                 <td class="zg-col-owner">
                                     <?= $this->render('TaskManager:grid/status_select', array(
@@ -284,8 +316,8 @@ $sortLink = function ($column, $label) use ($base, $order, $direction) {
                                     )) ?>
                                 </td>
                                 <td class="zg-col-tags"><span class="zg-muted">&mdash;</span></td>
-                                <td class="zg-col-date"><span class="zg-muted">&mdash;</span></td>
-                                <td class="zg-col-date"><span class="zg-muted">&mdash;</span></td>
+                                <td class="zg-col-date"><?= $sub['date_started'] > 0 ? $this->dt->date($sub['date_started']) : '<span class="zg-muted">&mdash;</span>' ?></td>
+                                <td class="zg-col-date"><?= $sub['date_due'] > 0 ? $this->dt->date($sub['date_due']) : '<span class="zg-muted">&mdash;</span>' ?></td>
                                 <td class="zg-col-duration">
                                     <?php if ($sub['time_estimated'] > 0): ?>
                                         <?= t('%sh', $sub['time_estimated']) ?>

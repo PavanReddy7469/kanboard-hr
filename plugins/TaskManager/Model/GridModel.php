@@ -540,7 +540,13 @@ class GridModel extends Base
                 SubtaskModel::TABLE.'.user_id',
                 SubtaskModel::TABLE.'.time_estimated',
                 SubtaskModel::TABLE.'.time_spent',
-                SubtaskModel::TABLE.'.position'
+                SubtaskModel::TABLE.'.position',
+                /* Collected by the subtask form since the dates were added to
+                   it, and stored ever since - but never read back here, so the
+                   grid's Start Date and Due Date columns printed an em dash on
+                   every subtask row no matter what anyone had entered. */
+                SubtaskModel::TABLE.'.date_started',
+                SubtaskModel::TABLE.'.date_due'
             )
             ->join(TaskModel::TABLE, 'id', 'task_id')
             ->in(TaskModel::TABLE.'.project_id', $projectIds)
@@ -564,6 +570,8 @@ class GridModel extends Base
                 'owner_id'     => (int) $row['user_id'],
                 'time_estimated' => (float) $row['time_estimated'],
                 'time_spent'     => (float) $row['time_spent'],
+                'date_started'   => (int) $row['date_started'],
+                'date_due'       => (int) $row['date_due'],
             );
         }
 
