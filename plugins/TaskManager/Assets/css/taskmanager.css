@@ -874,3 +874,39 @@
 .tm-filter-summary a:hover {
     color: #312e81;
 }
+
+/* ------------------------------------------------------------------ *
+   Anything rendered from markdown: descriptions, comments, and core's
+   own .markdown blocks.
+
+   Until a picture could be pasted into a description there was never an
+   <img> inside any of these, so nothing in either stylesheet constrained
+   one - and the first screenshot anybody pasted was 1920px wide and
+   rendered at 1920px. It pushed the side panel out sideways, put a
+   horizontal scrollbar under it, and shoved the grid behind it out of
+   view.
+
+   max-width keeps it inside whatever it is in - the panel, a comment, the
+   task page - and height:auto keeps the proportions. The pair is the whole
+   fix; the border and spacing are so a screenshot reads as an attachment
+   rather than as part of the sentence above it.
+ * ------------------------------------------------------------------ */
+.zp-desc img,
+.zp-list-body img,
+.markdown img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 10px 0;
+    border: 1px solid var(--sb-200);
+    border-radius: 8px;
+}
+
+/* A long unbroken string - and the file URLs we generate are long - would
+   widen the container exactly the same way an oversized image does. */
+.zp-desc,
+.zp-list-body,
+.markdown {
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
