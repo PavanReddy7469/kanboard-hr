@@ -98,6 +98,29 @@
                             <?= $this->text->e($file['name']) ?>
                         </a>
                         <span><?= $this->dt->date($file['date']) ?></span>
+                        <?php
+                        /* Copy the markdown for a file that is ALREADY
+                           attached, so it can go into a description without
+                           uploading it a second time. The clipboard rather
+                           than a direct insert, because the description
+                           editor is not open at the same time as this panel -
+                           there is nowhere to insert into from here. */
+                        $inline = \Kanboard\Plugin\TaskManager\Helper\FileHelper::isInlineImage($file['name']);
+                        $fileUrl = $this->url->to(
+                            'FileViewerController',
+                            $inline ? 'image' : 'download',
+                            array('file_id' => $file['id'], 'task_id' => $task['id']),
+                            '',
+                            true
+                        );
+                        ?>
+                        <button type="button"
+                                class="zp-action-link tm-copy-markdown"
+                                data-tm-markdown="<?= $this->text->e(($inline ? '!' : '').'['.\Kanboard\Plugin\TaskManager\Controller\DescriptionUploadController::linkLabel($file['name']).']('.$fileUrl.')') ?>"
+                                data-tm-copied="<?= t('Copied') ?>"
+                                title="<?= t('Copy markdown to paste into a description') ?>">
+                            <i class="fa fa-clipboard" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </li>
             <?php endforeach ?>

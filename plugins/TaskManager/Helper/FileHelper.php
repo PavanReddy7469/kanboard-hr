@@ -65,6 +65,54 @@ class FileHelper extends \Kanboard\Helper\FileHelper
     }
 
     /**
+     * Images a browser will actually draw from the inline image route.
+     *
+     * Deliberately NOT FileModel::isImage(): that list decides thumbnails and
+     * the is_image flag, and it is also the list core's getImageMimeType()
+     * understands. Anything outside it is served as image/jpeg whatever it
+     * really is, so a .webp sent down that route arrives mislabelled and the
+     * browser draws nothing. WebP is in this list only because the override
+     * below teaches the route to describe it correctly.
+     *
+     * SVG is absent on purpose and must stay absent: it is markup, and the
+     * whole point of this class is that it never renders inline.
+     *
+     * @param  string $filename
+     * @return boolean
+     */
+    public static function isInlineImage($filename)
+    {
+        $filename = (string) $filename;
+
+        if (strpos($filename, '.') === false) {
+            return false;
+        }
+
+        $extension = strtolower(trim(substr($filename, strrpos($filename, '.') + 1)));
+
+        return in_array($extension, array('jpg', 'jpeg', 'png', 'gif', 'webp'), true);
+    }
+
+    /**
+     * Core answers image/jpeg for anything it does not recognise, which makes
+     * a WebP an unreadable JPEG. Name it properly; fall back to core for the
+     * rest so nothing else changes.
+     *
+     * @param  string $filename
+     * @return string
+     */
+    public function getImageMimeType($filename)
+    {
+        $extension = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));
+
+        if ($extension === 'webp') {
+            return 'image/webp';
+        }
+
+        return parent::getImageMimeType($filename);
+    }
+
+    /**
      * @param  string $filename
      * @return string|null
      */

@@ -129,6 +129,10 @@ class Plugin extends Base
            rendered by both the creation and the modification form. */
         $this->template->hook->attach('template:task:form:second-column', 'TaskManager:task/form_grouping');
 
+        /* Where description-upload.js posts a pasted or dropped file. Emits
+           nothing on a task that does not exist yet. */
+        $this->template->hook->attach('template:task:form:first-column', 'TaskManager:task/upload_config');
+
         /* Task creation and editing, lowered to Project Member.
 
            RoleSeedModel gives Manager and Team Lead NO restrictions - they are
@@ -251,7 +255,7 @@ class Plugin extends Base
                fires no event, so it is the only way to close the hole a
                delete leaves in the priority queue. PriorityModel holds that
                renumbering, shared with the automatic action. */
-            'Plugin\TaskManager\Model' => array('ProjectModel', 'UserModel', 'TaskModel', 'PriorityModel', 'TaskDuplicationModel', 'TaskStatusModel', 'TaskCreationModel', 'TaskModificationModel', 'TaskPositionModel', 'SubtaskModel', 'MilestoneModel', 'TaskListModel', 'DependencyModel', 'TimesheetModel', 'TimeEntryModel', 'RoleSeedModel', 'DashboardModel', 'GridModel', 'DeliverableModel', 'ReminderModel', 'MailerModel'),
+            'Plugin\TaskManager\Model' => array('ProjectModel', 'UserModel', 'TaskModel', 'PriorityModel', 'TaskDuplicationModel', 'TaskStatusModel', 'TaskCreationModel', 'TaskModificationModel', 'TaskPositionModel', 'SubtaskModel', 'MilestoneModel', 'TaskListModel', 'DependencyModel', 'TimesheetModel', 'TimeEntryModel', 'RoleSeedModel', 'DashboardModel', 'GridModel', 'DeliverableModel', 'ReminderModel', 'MailerModel', 'TaskFileModel'),
         );
     }
 
