@@ -51,7 +51,12 @@ class DescriptionUploadController extends BaseController
     public function upload()
     {
         $task = $this->getTask();
-        $this->checkReusableCSRFParam();
+        /* The GET variant: our token travels in the URL, not the body. The
+           POST-body variant reads getRawValue() and would never find it,
+           which throws AccessForbiddenException before this method runs -
+           an HTML 403 page where the uploader expects JSON. Same pattern as
+           StatusChangeController and ProjectInlineController. */
+        $this->checkReusableGETCSRFParam();
 
         /* The same permission that governs the Documents tab. This endpoint
            is a second door onto the same room, not a wider one. */
