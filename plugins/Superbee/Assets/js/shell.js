@@ -479,10 +479,6 @@
     /* Kanboard dates want yyyy-mm-dd, which is what <input type=date> gives. */
     function buildQuery() {
         var rows = document.querySelectorAll('[data-zf-field]');
-        var anyMode = false;
-        var matchRadio = document.querySelector('[data-zf-match]:checked');
-        if (matchRadio) { anyMode = matchRadio.value === 'any'; }
-
         var terms = [];
 
         for (var i = 0; i < rows.length; i++) {
@@ -492,8 +488,15 @@
             if (row.getAttribute('data-zf-kind') === 'range') {
                 var from = row.querySelector('[data-zf-from]');
                 var to = row.querySelector('[data-zf-to]');
-                if (from && from.value) { terms.push(field + ':>=' + from.value); }
-                if (to && to.value)     { terms.push(field + ':<=' + to.value); }
+
+                /* field + From / field + To, not field:>= twice. Two terms of
+                   the SAME token get ORed by LexerBuilder::applyFilters(), so
+                   due:>=1st due:<=30th asked for "due after the 1st OR before
+                   the 30th" - nearly every task with a due date. Two distinct
+                   tokens are ANDed instead, which is what a range means. The
+                   tokens come from GridModel::dateBoundTokens(). */
+                if (from && from.value) { terms.push(field + 'From:' + from.value); }
+                if (to && to.value)     { terms.push(field + 'To:' + to.value); }
                 continue;
             }
 
@@ -509,11 +512,20 @@
 
             if (picked.length === 0) { continue; }
 
-            /* Several values for one field read as alternatives either way -
-               that is what picking two statuses means. Kanboard accepts a
-               comma-separated list for exactly this. */
-            if (picked.length === 1 || anyMode || true) {
-                terms.push(field + ':' + picked.map(quote).join(','));
+            /* One term per value, repeated: column:Open column:"In Review".
+               Kanboard's Lexer accumulates every value it sees for the same
+               token, and LexerBuilder::applyFilters() wraps a token that
+               appeared more than once in an OrCriteria - which is exactly what
+               picking two statuses means.
+
+               A comma-separated list is NOT accepted, and fails in a way that
+               hides itself: the lexer's value pattern is /^(\S+)/, so it stops
+               at the first space. column:Open,"Work in Progress" parses as the
+               column "Open,Work" AND a leftover title term "in Progress", and
+               the two together match nothing at all. That silence was PMO-022,
+               and it affected every multi-select in this panel. */
+            for (var p = 0; p < picked.length; p++) {
+                terms.push(field + ':' + quote(picked[p]));
             }
         }
 

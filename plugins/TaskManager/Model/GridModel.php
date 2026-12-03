@@ -3,6 +3,7 @@
 namespace Kanboard\Plugin\TaskManager\Model;
 
 use Kanboard\Core\Base;
+use Kanboard\Plugin\TaskManager\Filter\DateBoundFilter;
 use Kanboard\Model\ProjectModel as CoreProjectModel;
 use Kanboard\Model\SubtaskModel;
 use Kanboard\Model\TaskModel;
@@ -339,6 +340,25 @@ class GridModel extends Base
      * @param  string  $direction
      * @return array
      */
+    /**
+     * The extra search tokens that let a date range be expressed at all.
+     *
+     * token => array(column, isLowerBound). Kept here, in one place, because
+     * the filter panel's JavaScript has to emit exactly these names: the panel
+     * row is data-zf-field="due", and it appends From and To.
+     *
+     * @return array
+     */
+    public function dateBoundTokens()
+    {
+        return array(
+            'dueFrom'     => array(TaskModel::TABLE.'.date_due', true),
+            'dueTo'       => array(TaskModel::TABLE.'.date_due', false),
+            'startedFrom' => array(TaskModel::TABLE.'.date_started', true),
+            'startedTo'   => array(TaskModel::TABLE.'.date_started', false),
+        );
+    }
+
     public function getTaskRowsForProjects(array $projectIds, $view = self::FILTER_OPEN, $search = '', $order = 'id', $direction = 'ASC')
     {
         $projectIds = array_values(array_unique(array_map('intval', $projectIds)));
@@ -369,7 +389,23 @@ class GridModel extends Base
                 /* TaskProjectsFilter, not TaskProjectFilter: the plural one
                    takes the whole scope, so one project and twelve go down
                    the same path. */
-                $lexerBuilder = $this->taskLexer
+                $lexerBuilder = $this->taskLexer;
+
+                /* Four extra tokens so the panel's two date rows can express a
+                   range. withFilter() must be called on the LexerBuilder
+                   BEFORE build(), because build() parses the input and returns
+                   the QueryBuilder - a filter added after it would never see a
+                   token. See DateBoundFilter for why neither due:>= twice nor
+                   dueRange:a..b can do this. */
+                foreach ($this->dateBoundTokens() as $attribute => $bound) {
+                    $lexerBuilder->withFilter(
+                        DateBoundFilter::getInstance()
+                            ->configure($attribute, $bound[0], $bound[1])
+                            ->setDateParser($this->dateParser)
+                    );
+                }
+
+                $lexerBuilder = $lexerBuilder
                     ->build($search)
                     ->withFilter(new \Kanboard\Filter\TaskProjectsFilter($projectIds));
                 $tasks = $lexerBuilder->getQuery()->findAll();

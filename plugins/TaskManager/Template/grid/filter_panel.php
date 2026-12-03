@@ -149,9 +149,14 @@
     </div>
 
     <footer class="zf-foot">
+        <?php /* There used to be an "Any of these" / "All of these" pair here.
+                 It could never work: Kanboard's search grammar ORs the values
+                 of one field and ANDs different fields, and has no syntax for
+                 anything else - so whichever was chosen, the result was the
+                 same. A control that does nothing is worse than none, so it is
+                 now a statement of what the panel actually does. */ ?>
         <div class="zf-match">
-            <label><input type="radio" name="zf-match" value="any" data-zf-match> <?= t('Any of these') ?></label>
-            <label><input type="radio" name="zf-match" value="all" data-zf-match checked> <?= t('All of these') ?></label>
+            <span><?= t('Several choices in one field match any of them; different fields must all match.') ?></span>
         </div>
         <div class="zf-buttons">
             <button type="button" class="zf-find" data-zf-find><?= t('Find') ?></button>
