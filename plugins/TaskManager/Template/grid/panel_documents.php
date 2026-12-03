@@ -114,6 +114,18 @@
                             true
                         );
                         ?>
+                        <?php /* Always the download route, whatever the file is.
+                                 The filename above it links to whichever view
+                                 can actually show the thing - a preview for an
+                                 image, a tab for a PDF, a download for the
+                                 rest - which is right, but it means there was
+                                 no reliable way to just GET THE FILE. This is
+                                 that way, and it is the same for every row. */ ?>
+                        <a class="zp-action-link"
+                           href="<?= $this->url->href('FileViewerController', 'download', array('file_id' => $file['id'], 'task_id' => $task['id'])) ?>"
+                           title="<?= t('Download this file') ?>">
+                            <i class="fa fa-download" aria-hidden="true"></i>
+                        </a>
                         <button type="button"
                                 class="zp-action-link tm-copy-markdown"
                                 data-tm-markdown="<?= $this->text->e(($inline ? '!' : '').'['.\Kanboard\Plugin\TaskManager\Controller\DescriptionUploadController::linkLabel($file['name']).']('.$fileUrl.')') ?>"
