@@ -17,7 +17,17 @@ $search = isset($filters['search']) ? $filters['search'] : '';
 
     <?= $this->hook->render('template:project-header:view-switcher-before-project-overview', array('project' => $project, 'filters' => $filters)) ?>
 
-    <li class="<?= $this->app->checkMenuSelection('TaskGridController') || $this->app->checkMenuSelection('ProjectOverviewController') ? 'active' : '' ?>">
+    <?php
+    /* Tasks and Board are the SAME controller in two modes, so the active
+       state cannot be decided by controller name alone - ask which mode the
+       grid is actually in, or both tabs light up at once and the strip stops
+       telling you where you are. */
+    $onGrid    = $this->gridHeader->isTaskGrid();
+    $onBoard   = $onGrid && $this->gridHeader->getMode() === 'kanban';
+    $onTasks   = ($onGrid && ! $onBoard) || $this->app->checkMenuSelection('ProjectOverviewController');
+    ?>
+
+    <li class="<?= $onTasks ? 'active' : '' ?>">
         <a href="<?= $this->url->href('TaskGridController', 'show', array('plugin' => 'TaskManager', 'project_id' => $pid)) ?>">
             <i class="fa fa-fw fa-check-square-o" aria-hidden="true"></i><?= t('Tasks') ?>
         </a>
@@ -32,15 +42,27 @@ $search = isset($filters['search']) ? $filters['search'] : '';
     <?php /* Calendar and Gantt come from their own plugins through this hook. */ ?>
     <?= $this->hook->render('template:project-header:view-switcher', array('project' => $project, 'filters' => $filters)) ?>
 
+    <?php /* Promoted out of the overflow: these are daily views, and a daily
+             view behind a "..." is a view nobody uses. PMO-027. */ ?>
+    <li class="<?= $onBoard ? 'active' : '' ?>">
+        <a href="<?= $this->url->href('TaskGridController', 'show', array('plugin' => 'TaskManager', 'project_id' => $pid, 'mode' => 'kanban')) ?>">
+            <i class="fa fa-fw fa-columns" aria-hidden="true"></i><?= t('Board') ?>
+        </a>
+    </li>
+
+    <li class="<?= $this->app->checkMenuSelection('ProjectDashboardController') ? 'active' : '' ?>">
+        <a href="<?= $this->url->href('ProjectDashboardController', 'show', array('plugin' => 'TaskManager', 'project_id' => $pid)) ?>">
+            <i class="fa fa-fw fa-tachometer" aria-hidden="true"></i><?= t('Dashboard') ?>
+        </a>
+    </li>
+
     <li class="zg-tab-more">
         <div class="dropdown">
             <a href="#" class="dropdown-menu dropdown-menu-link-icon" aria-label="<?= t('More views') ?>"><strong><i class="fa fa-ellipsis-h" aria-hidden="true"></i></strong></a>
             <ul>
-                <?php /* BoardViewController now redirects to this grid, so a "Board"
-                         entry pointing at it just bounced the person back to the tab
-                         they were already on. The grid's own Kanban mode is the board. */ ?>
-                <li><?= $this->url->link(t('Board'), 'TaskGridController', 'show', array('plugin' => 'TaskManager', 'project_id' => $pid, 'mode' => 'kanban')) ?></li>
-                <li><?= $this->url->link(t('Dashboard'), 'ProjectDashboardController', 'show', array('plugin' => 'TaskManager', 'project_id' => $pid)) ?></li>
+                <?php /* Board and Dashboard are tabs now, above. They are not
+                         repeated here: the same destination in two places makes
+                         the overflow look like it holds more than it does. */ ?>
                 <li><?= $this->url->link(t('Task Tree'), 'TaskManagerController', 'show', array('plugin' => 'TaskManager', 'project_id' => $pid)) ?></li>
                 <li><?= $this->url->link(t('Analytics'), 'AnalyticController', 'taskDistribution', array('project_id' => $pid)) ?></li>
                 <?php if ($this->user->hasProjectAccess('ActionController', 'index', $pid)): ?>
