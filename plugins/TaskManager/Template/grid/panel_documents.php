@@ -157,6 +157,23 @@
                                 title="<?= t('Copy markdown to paste into a description') ?>">
                             <i class="fa fa-clipboard" aria-hidden="true"></i>
                         </button>
+                        <?php if ($can_edit): ?>
+                            <?php /* A reference link two sections up has always had
+                                     a remove control; an uploaded file never did, so
+                                     anything attached by mistake could only be taken
+                                     off through core's own task page. Same confirm
+                                     modal core uses, so the "are you sure" and the
+                                     permission check are both core's. */ ?>
+                            <?= $this->url->link(
+                                '<i class="fa fa-trash-o" aria-hidden="true"></i>',
+                                'TaskFileController',
+                                'confirm',
+                                array('task_id' => $task['id'], 'project_id' => $task['project_id'], 'file_id' => $file['id']),
+                                false,
+                                'zp-action-link zp-action-danger js-modal-confirm',
+                                t('Remove this file')
+                            ) ?>
+                        <?php endif ?>
                     </div>
                 </li>
             <?php endforeach ?>
