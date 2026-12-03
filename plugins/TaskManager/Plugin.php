@@ -21,6 +21,11 @@ class Plugin extends Base
         $this->helper->register('subtask', '\Kanboard\Plugin\TaskManager\Helper\SubtaskHelper');
         $this->helper->register('dependency', '\Kanboard\Plugin\TaskManager\Helper\DependencyHelper');
         $this->helper->register('dashboard', '\Kanboard\Plugin\TaskManager\Helper\DashboardHelper');
+
+        /* Stops core's screens printing "05/12/2026 00:00" now that the task
+           form collects a date and no time. See the helper for why this is
+           safe for real timestamps. */
+        $this->helper->register('dt', '\Kanboard\Plugin\TaskManager\Helper\DateHelper');
         $this->helper->register('deliverable', '\Kanboard\Plugin\TaskManager\Helper\DeliverableHelper');
 
         /* Feeds the aircraft-type dropdown and the next-code preview on the

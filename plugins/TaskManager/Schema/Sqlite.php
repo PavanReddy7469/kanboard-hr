@@ -4,7 +4,7 @@ namespace Kanboard\Plugin\TaskManager\Schema;
 
 use PDO;
 
-const VERSION = 14;
+const VERSION = 15;
 
 /**
  * Put every project on the SUPERBEE P1-P10 scale.
@@ -432,5 +432,44 @@ function version_14(PDO $pdo)
 
         $rq = $pdo->prepare('DELETE FROM project_has_roles WHERE project_id = ? AND role = ?');
         $rq->execute(array($projectId, 'Manager'));
+    }
+}
+
+
+function version_15(PDO $pdo)
+{
+    /* Date format: d/m/Y.
+
+       Kanboard seeds application_date_format as 'm/d/Y'. On that setting the
+       due date 5 December 2026 is written 12/05/2026, which every person in
+       this company reads as 12 May. The calendar beside the field says
+       December, so the screen contradicts itself, and the cost of getting it
+       wrong is a task that is quietly due seven months early or late.
+
+       This is a stored setting rather than a constant, so it cannot be fixed
+       in config.php - the row has to be rewritten. It is still an ordinary
+       setting afterwards: anyone can change it under Settings > Application
+       settings, and this migration runs once and never reconsiders.
+
+       Only the format changes. Dates are stored as timestamps, so nothing is
+       reinterpreted and no value moves.
+
+       The option column is a reserved word in MySQL and has to be
+       quoted; the three dialect files differ by exactly that quoting, and
+       by nothing else. */
+
+    $rq = $pdo->prepare('UPDATE settings SET value = ? WHERE "option" = ?');
+    $rq->execute(array('d/m/Y', 'application_date_format'));
+
+    /* An install whose settings row is missing would otherwise fall back to
+       DateParser::DATE_FORMAT, which is m/d/Y again. */
+    if ($rq->rowCount() === 0) {
+        $check = $pdo->prepare('SELECT COUNT(*) FROM settings WHERE "option" = ?');
+        $check->execute(array('application_date_format'));
+
+        if ((int) $check->fetchColumn() === 0) {
+            $insert = $pdo->prepare('INSERT INTO settings (value, "option") VALUES (?, ?)');
+            $insert->execute(array('d/m/Y', 'application_date_format'));
+        }
     }
 }
