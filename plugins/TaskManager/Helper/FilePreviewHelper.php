@@ -45,6 +45,25 @@ class FilePreviewHelper extends Base
             return '';
         }
 
+        /* Anything a browser parses as markup - .svg above all - is never
+           offered as a view, and this is asked FIRST, before is_image and
+           before any preview type.
+
+           It cannot be reached today by the is_image route: FileModel
+           recognises only jpeg, jpg, png and gif as images, so an SVG is
+           never flagged. But "cannot happen because of a switch statement in
+           a different file" is not a guarantee, and if that switch ever
+           gains svg - plausible, it is an image format - this check being
+           second would silently reopen the hole. It costs one call to be
+           first instead.
+
+           FileHelper::getBrowserViewType() forces these to
+           application/octet-stream as well, so the route is safe even when
+           reached directly. This is the label, that is the lock. */
+        if (FileHelper::rendersAsMarkup($fileName)) {
+            return 'download';
+        }
+
         /* file_viewer/show.php reads is_image itself and emits an <img>, so
            an image is previewable whatever its extension says. */
         if (! empty($isImage)) {

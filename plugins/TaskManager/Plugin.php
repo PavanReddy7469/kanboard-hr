@@ -26,6 +26,11 @@ class Plugin extends Base
            form collects a date and no time. See the helper for why this is
            safe for real timestamps. */
         $this->helper->register('dt', '\Kanboard\Plugin\TaskManager\Helper\DateHelper');
+
+        /* Stops an uploaded .svg being served back as image/svg+xml, inline,
+           on our own origin - which is script execution with the viewer's
+           session. See the helper. */
+        $this->helper->register('file', '\Kanboard\Plugin\TaskManager\Helper\FileHelper');
         $this->helper->register('deliverable', '\Kanboard\Plugin\TaskManager\Helper\DeliverableHelper');
 
         /* Feeds the aircraft-type dropdown and the next-code preview on the
