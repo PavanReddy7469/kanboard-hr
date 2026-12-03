@@ -298,6 +298,40 @@ $sortLink = function ($column, $label) use ($base, $order, $direction) {
                             </tr>
                         <?php endforeach ?>
                     <?php endforeach ?>
+
+                    <?php if ($can_create && ! empty($meta)): ?>
+                        <?php /* An Add Task control at the foot of every list,
+                                 carrying that list's id.
+
+                                 There was exactly one before, in a tbody above
+                                 the whole table, and it passed project_id on its
+                                 own. So the button was nowhere near the list you
+                                 meant (PMO-025) and whatever it created landed
+                                 outside every list and had to be filed by hand
+                                 afterwards (PMO-007). Two tickets, one gap.
+
+                                 task_list_id is read back by the hook registered
+                                 in Plugin.php, which prefills the Task list
+                                 select that form_grouping.php already puts on the
+                                 creation form. On the unfiled group it is 0 and
+                                 the hook leaves the form alone, which is right -
+                                 that is how you deliberately make a task that
+                                 belongs to no list. */ ?>
+                        <tr class="zg-addrow zg-addrow-inline">
+                            <td colspan="10">
+                                <span class="zg-addlink"><?= $this->modal->large(
+                                    'plus',
+                                    t('Add Task'),
+                                    'TaskCreationController',
+                                    'show',
+                                    array(
+                                        'project_id'   => $project['id'],
+                                        'task_list_id' => (int) $meta['task_list_id'],
+                                    )
+                                ) ?></span>
+                            </td>
+                        </tr>
+                    <?php endif ?>
                 </tbody>
             <?php endforeach ?>
 

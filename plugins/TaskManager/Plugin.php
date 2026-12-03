@@ -113,6 +113,23 @@ class Plugin extends Base
            rendered by both the creation and the modification form. */
         $this->template->hook->attach('template:task:form:second-column', 'TaskManager:task/form_grouping');
 
+        /* ...and the half that was still missing. TaskCreationController::show()
+           takes its defaults from a method argument, not from the request, so
+           linking to the modal with task_list_id in the query prefilled exactly
+           nothing - the select rendered on "Unassigned" however you arrived.
+           This hook is core's seam for supplying those defaults.
+
+           The parameter MUST stay named $default_values. Hook::merge() invokes
+           listeners through call_user_func_array() with
+           array('default_values' => ...), and PHP 8 reads a string key as a
+           NAMED argument: rename the parameter and every task-creation form
+           throws "Unknown named parameter". */
+        $this->hook->on('controller:task-creation:form:default', function (array $default_values) {
+            $taskListId = $this->request->getIntegerParam('task_list_id');
+
+            return $taskListId > 0 ? array('task_list_id' => $taskListId) : array();
+        });
+
         // Typed dependencies panel on the task detail page
         $this->template->hook->attach('template:task:show:before-internal-links', 'TaskManager:task/dependencies');
 
