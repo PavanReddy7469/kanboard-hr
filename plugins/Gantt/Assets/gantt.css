@@ -65,7 +65,7 @@
 /* ---- Main Wrapper ---- */
 div.ganttview {
     display: flex;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--sb-font);
     background: #ffffff;
     overflow: hidden;
     border: none;
@@ -108,7 +108,7 @@ div.ganttview-vtheader-series-name {
 div.ganttview-vtheader-series-name:hover { background:#eef2ff; }
 .row-id-cell {
     width:60px; flex-shrink:0;
-    font-family: ui-monospace, Consolas, monospace; font-size:.78rem; font-weight:800;
+    font-family: var(--sb-font-mono); font-size:.78rem; font-weight:800;
     color:#6366f1;
 }
 .row-task-title {

@@ -65,6 +65,12 @@
     --sb-control-h:   36px;
 
     --sb-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Code, ids and anything that must line up column-wise. Three different
+       monospace stacks were in use before this token existed, so the task
+       code in the grid, in search results and on the Gantt all rendered in
+       a different face. */
+    --sb-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 /* ---- shell.css ---- */
@@ -79,6 +85,26 @@ html body {
     padding-left: var(--sb-rail-w);
     padding-top: var(--sb-topbar-h);
     margin: 0;
+}
+
+/* Form controls do NOT inherit font-family. Every browser substitutes its
+   own default instead - Arial on Windows - so a <select> or <button> stays
+   unstyled no matter what body says. That is one half of why the fonts
+   looked inconsistent: the theme had grown 31 separate per-widget patches,
+   each fixing one control someone had noticed, and the Gantt toolbar's
+   zoom buttons and scale dropdown were still rendering in Arial because
+   nobody had got to them yet. Declared once here, the next control added
+   anywhere in the app is correct without anyone remembering to patch it.
+
+   Only the family is set. `font: inherit` would drag size and weight along
+   with it and resize every control in the app. */
+html body input,
+html body button,
+html body select,
+html body textarea,
+html body optgroup,
+html body option {
+    font-family: var(--sb-font);
 }
 
 .sb-skip {
@@ -2011,7 +2037,7 @@ input.sb-inline-input:focus {
 .sb-result.is-closed  { opacity: 0.62; }
 
 .sb-result-code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--sb-font-mono);
     font-size: 0.6875rem;
     font-weight: 700;
     color: var(--sb-600);

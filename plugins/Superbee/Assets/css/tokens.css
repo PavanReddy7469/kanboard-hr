@@ -61,4 +61,10 @@
     --sb-control-h:   36px;
 
     --sb-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Code, ids and anything that must line up column-wise. Three different
+       monospace stacks were in use before this token existed, so the task
+       code in the grid, in search results and on the Gantt all rendered in
+       a different face. */
+    --sb-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }

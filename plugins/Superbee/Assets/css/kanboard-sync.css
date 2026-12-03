@@ -1027,7 +1027,7 @@ input.sb-inline-input:focus {
 .sb-result.is-closed  { opacity: 0.62; }
 
 .sb-result-code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--sb-font-mono);
     font-size: 0.6875rem;
     font-weight: 700;
     color: var(--sb-600);

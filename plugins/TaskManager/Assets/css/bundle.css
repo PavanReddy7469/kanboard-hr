@@ -7,7 +7,7 @@
    tokens.css. This duplicate CDN import was blocked by CSP and never loaded. */
 
 .taskmanager-container {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: var(--sb-font);
     padding: 24px;
     background: #ffffff;
     border-radius: 16px;
@@ -746,7 +746,7 @@
 }
 
 .tm-task-code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--sb-font-mono);
     font-size: 0.74rem;
     font-weight: 700;
     color: #64748b;
