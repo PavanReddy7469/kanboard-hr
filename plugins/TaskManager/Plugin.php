@@ -3,6 +3,7 @@
 namespace Kanboard\Plugin\TaskManager;
 
 use Kanboard\Core\Plugin\Base;
+use Kanboard\Core\Security\Role;
 use Kanboard\Plugin\TaskManager\Action\FlagOverdueTask;
 use Kanboard\Plugin\TaskManager\Action\PriorityEscalation;
 use Kanboard\Plugin\TaskManager\Subscriber\PrioritySubscriber;
@@ -112,6 +113,30 @@ class Plugin extends Base
            so every task collected under "Unassigned". This one hook is
            rendered by both the creation and the modification form. */
         $this->template->hook->attach('template:task:form:second-column', 'TaskManager:task/form_grouping');
+
+        /* Task creation and editing, lowered to Project Member.
+
+           RoleSeedModel gives Manager and Team Lead NO restrictions - they are
+           meant to run a project. But core maps TaskCreationController and
+           TaskModificationController to PROJECT_MANAGER, and every custom role
+           resolves to PROJECT_MEMBER in checkProjectAccess(). So the access map
+           was refusing both of them before their empty restriction list ever
+           got a say, and only the built-in Project Manager could add a task.
+           That is not a policy anyone chose; it is two mechanisms disagreeing.
+
+           Lowering these two is safe because the restrictions are the real
+           gate and they are enforced in the controller, not just the template:
+           TaskCreationController::save() calls canCreateTaskInColumn(), which
+           checks the role's restrictions FIRST and only then the access map.
+           An Engineer carries RULE_TASK_CREATION and is still refused.
+
+           Editing is deliberately left at core's behaviour: canUpdateTask()
+           denies a custom role only on tasks that are not assigned to them, so
+           an Engineer may correct their own task but nobody else's. Deleting a
+           task stays Project-Manager-only - TaskSuppressionController is
+           untouched. */
+        $this->projectAccessMap->add('TaskCreationController', '*', Role::PROJECT_MEMBER);
+        $this->projectAccessMap->add('TaskModificationController', '*', Role::PROJECT_MEMBER);
 
         /* ...and the half that was still missing. TaskCreationController::show()
            takes its defaults from a method argument, not from the request, so

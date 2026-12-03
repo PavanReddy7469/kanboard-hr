@@ -4,7 +4,7 @@ namespace Kanboard\Plugin\TaskManager\Schema;
 
 use PDO;
 
-const VERSION = 13;
+const VERSION = 14;
 
 function version_1(PDO $pdo)
 {
@@ -327,4 +327,75 @@ function version_13(PDO $pdo)
             WHERE t.user_id = u.id AND t.notification_type = 'email'
         )
     ");
+}
+
+
+function version_14(PDO $pdo)
+{
+    /* Retire the custom "Manager" project role.
+     *
+     * Manager and Team Lead were seeded with identical guardrails - neither
+     * had any - so they were one role under two names, and the permissions
+     * screen offered a choice that changed nothing. Team Lead is the name the
+     * rest of the plugin already speaks: "Only a Team Lead or above can
+     * manage milestones", and so on.
+     *
+     * Nobody loses access. Anyone holding Manager is moved to Team Lead
+     * first - creating that role for the project if it is somehow missing -
+     * and only then is the Manager row removed. The role is deleted after its
+     * people have somewhere to be, never before.
+     *
+     * loadSchema() runs on EVERY request, so a throw here is not a failed
+     * migration, it is the portal down for everyone. On an install that never
+     * had a Manager role every loop below simply finds nothing.
+     */
+
+    /* Every project that mentions Manager anywhere: the role itself, a person
+       holding it, or a group holding it. A membership with no matching role
+       row should not happen, but if one does it would otherwise be left
+       pointing at a role that no longer exists. */
+    $projectIds = array();
+
+    foreach (array(
+        'SELECT project_id FROM project_has_roles WHERE role = ?',
+        'SELECT project_id FROM project_has_users WHERE role = ?',
+        'SELECT project_id FROM project_has_groups WHERE role = ?',
+    ) as $sql) {
+        $rq = $pdo->prepare($sql);
+        $rq->execute(array('Manager'));
+
+        foreach ($rq->fetchAll(PDO::FETCH_COLUMN) as $projectId) {
+            $projectIds[(int) $projectId] = true;
+        }
+    }
+
+    foreach (array_keys($projectIds) as $projectId) {
+        /* Team Lead has to exist before anyone can be moved into it. */
+        $rq = $pdo->prepare('SELECT COUNT(*) FROM project_has_roles WHERE project_id = ? AND role = ?');
+        $rq->execute(array($projectId, 'Team Lead'));
+
+        if ((int) $rq->fetchColumn() === 0) {
+            $rq = $pdo->prepare('INSERT INTO project_has_roles (project_id, role) VALUES (?, ?)');
+            $rq->execute(array($projectId, 'Team Lead'));
+        }
+
+        $rq = $pdo->prepare('UPDATE project_has_users SET role = ? WHERE project_id = ? AND role = ?');
+        $rq->execute(array('Team Lead', $projectId, 'Manager'));
+
+        $rq = $pdo->prepare('UPDATE project_has_groups SET role = ? WHERE project_id = ? AND role = ?');
+        $rq->execute(array('Team Lead', $projectId, 'Manager'));
+
+        /* project_role_has_restrictions is ON DELETE CASCADE from
+           project_has_roles, but SQLite only honours that with the
+           foreign_keys pragma on and Kanboard does not set it. Delete the
+           rows explicitly so no dialect leaves orphans behind. */
+        $rq = $pdo->prepare(
+            'DELETE FROM project_role_has_restrictions WHERE project_id = ? AND role_id IN '.
+            '(SELECT role_id FROM project_has_roles WHERE project_id = ? AND role = ?)'
+        );
+        $rq->execute(array($projectId, $projectId, 'Manager'));
+
+        $rq = $pdo->prepare('DELETE FROM project_has_roles WHERE project_id = ? AND role = ?');
+        $rq->execute(array($projectId, 'Manager'));
+    }
 }

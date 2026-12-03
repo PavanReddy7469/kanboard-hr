@@ -7,7 +7,7 @@ use Kanboard\Model\ProjectRoleModel;
 use Kanboard\Model\ProjectRoleRestrictionModel;
 
 /**
- * Seeds the three SUPERBEE project roles and their guardrails.
+ * Seeds the SUPERBEE project roles and their guardrails.
  *
  * These are Kanboard's own custom project roles, stored in project_has_roles
  * and project_role_has_restrictions, so they appear under Project settings >
@@ -15,13 +15,17 @@ use Kanboard\Model\ProjectRoleRestrictionModel;
  * permissions is hand-rolled any more.
  *
  * Kanboard's restrictions are NEGATIVE: a row means "this role may NOT do
- * this". So Manager and Team Lead get no rows at all, and Engineer gets the
- * rows that take away task creation, deletion and reassignment.
+ * this". So Team Lead gets no rows at all, and Engineer gets the rows that
+ * take away task creation, deletion and reassignment.
  *
  * @package Kanboard\Plugin\TaskManager\Model
  */
 class RoleSeedModel extends Base
 {
+    /* Retired. Manager and Team Lead were identical - both unrestricted -
+       so the project settings offered a choice that changed nothing. The
+       constant stays because version_14 reads it to find the rows it has to
+       move, and deleting it would make that migration a magic string. */
     const ROLE_MANAGER  = 'Manager';
     const ROLE_LEAD     = 'Team Lead';
     const ROLE_ENGINEER = 'Engineer';
@@ -34,7 +38,6 @@ class RoleSeedModel extends Base
     public static function getBlueprint()
     {
         return array(
-            self::ROLE_MANAGER  => array(),
             self::ROLE_LEAD     => array(),
             self::ROLE_ENGINEER => array(
                 ProjectRoleRestrictionModel::RULE_TASK_CREATION,

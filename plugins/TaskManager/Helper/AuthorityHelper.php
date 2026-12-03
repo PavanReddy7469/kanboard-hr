@@ -42,9 +42,11 @@ class AuthorityHelper extends Base
      */
     public static function managementRoles()
     {
+        /* RoleSeedModel::ROLE_MANAGER was here until version_14 retired that
+           role and moved everyone holding it to Team Lead. Listing a role that
+           no longer exists would be harmless but misleading. */
         return array(
             Role::PROJECT_MANAGER,
-            RoleSeedModel::ROLE_MANAGER,
             RoleSeedModel::ROLE_LEAD,
         );
     }

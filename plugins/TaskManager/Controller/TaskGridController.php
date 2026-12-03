@@ -78,7 +78,13 @@ class TaskGridController extends BaseController
             'direction'  => $direction,
             'scales'     => $this->gridModel->getGanttScales(),
             'scale'      => $scale,
-            'can_create' => $this->helper->user->hasProjectAccess('TaskCreationController', 'show', $project['id']),
+            /* Both halves, because they disagree. The access map now admits
+               Project Member so a Team Lead can add a task, but an Engineer is
+               a custom role that still carries RULE_TASK_CREATION and will be
+               turned away by canCreateTaskInColumn() in the controller. Asking
+               the access map alone would draw them a button that throws. */
+            'can_create' => $this->helper->user->hasProjectAccess('TaskCreationController', 'show', $project['id'])
+                            && $this->helper->taskTree->canManageTasks($project['id']),
             /* Not hasProjectAccess('BoardAjaxController', 'save'): that entry
                is PROJECT_MANAGER in the access map - it governs dragging a
                card on the board - so gating the status pill on it meant the
@@ -123,7 +129,13 @@ class TaskGridController extends BaseController
 
         /* Creating, editing and removing a list happens here now that the
            Task Lists tab is gone. */
-        $params['can_manage_lists'] = $this->helper->user->hasProjectAccess('TaskGroupController', 'create', $project['id']);
+        /* The same question TaskGroupController::getProjectForLead() asks, so
+           the buttons match what it will allow. It used to ask the access map,
+           where TaskGroupController is not registered at all and therefore
+           falls to the PROJECT_VIEWER default - which every role satisfies. So
+           Engineers were shown Edit and Remove on every list header and got an
+           Access Forbidden page if they used them. */
+        $params['can_manage_lists'] = $this->helper->taskTree->canManageTasks($project['id']);
 
         /* The Priority picker's list. A priority is a queue position now, so
            the choices are the positions that exist - 1..N over the tasks
