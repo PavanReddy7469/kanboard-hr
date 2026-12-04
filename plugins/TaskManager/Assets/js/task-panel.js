@@ -11,6 +11,52 @@
     var panel = null;
     var backdrop = null;
 
+    /* Which tab of which task was last open.
+     *
+     * Every edit inside this drawer is one of Kanboard's own modals, and
+     * every one of those ends in a redirect: core sends you to
+     * TaskViewController::show, which this installation redirects on to the
+     * grid. So saving a comment, adding a subtask, removing a reference
+     * link or deleting an attachment all reload the whole page, and the
+     * drawer reopens from scratch - on its first tab, scrolled to the top.
+     * Clearing five attachments meant finding Documents again five times.
+     *
+     * Until those actions stop reloading the page (they are the slowness in
+     * PMO-021 as well), the least we can do is come back to where you were.
+     * sessionStorage, not localStorage: this is where you are in a sitting,
+     * not a preference, and it should not follow you to tomorrow.
+     */
+    var STORE = 'tm-panel-tab-';
+
+    function paramOf(url, name) {
+        var match = new RegExp('[?&]' + name + '=([^&#]+)').exec(url || '');
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    function remember(url) {
+        var taskId = paramOf(url, 'task_id');
+        var tab = paramOf(url, 'tab');
+
+        if (! taskId || ! tab) {
+            return;
+        }
+
+        try {
+            window.sessionStorage.setItem(STORE + taskId, tab);
+        } catch (e) {
+            /* Private windows and blocked site data throw here. Losing the
+               tab is a smaller problem than losing the drawer. */
+        }
+    }
+
+    function recall(taskId) {
+        try {
+            return window.sessionStorage.getItem(STORE + taskId) || '';
+        } catch (e) {
+            return '';
+        }
+    }
+
     function build() {
         if (panel) {
             return;
@@ -29,7 +75,8 @@
         document.body.appendChild(panel);
     }
 
-    function open(url) {
+    function open(url, restoring) {
+        remember(url);
         build();
         panel.innerHTML = '<div class="zp-loading">&hellip;</div>';
         document.body.classList.add('zp-open');
@@ -44,6 +91,20 @@
             .then(function (html) {
                 panel.innerHTML = html;
                 bindPanel();
+
+                /* Coming back after a reload: put the tab strip at the top
+                   of the scroll area, so the tab that was reopened is the
+                   thing you are looking at rather than something further
+                   down the page. A tab you clicked yourself is already in
+                   view and must not jump. */
+                if (restoring) {
+                    var body = panel.querySelector('.zp-body');
+                    var tabs = panel.querySelector('.zp-tabs');
+
+                    if (body && tabs) {
+                        body.scrollTop = tabs.offsetTop - body.offsetTop;
+                    }
+                }
             })
             .catch(function () {
                 /* Fall back to the modern task grid */
@@ -114,7 +175,13 @@
 
             if (autoTaskId && autoProjectId && (!controller || controller === 'TaskGridController')) {
                 var drawerUrl = '?controller=TaskPanelController&action=show&plugin=TaskManager&task_id=' + encodeURIComponent(autoTaskId) + '&project_id=' + encodeURIComponent(autoProjectId);
-                open(drawerUrl);
+                var lastTab = recall(autoTaskId);
+
+                if (lastTab) {
+                    drawerUrl += '&tab=' + encodeURIComponent(lastTab);
+                }
+
+                open(drawerUrl, lastTab !== '');
             }
         } catch (err) {}
     }
