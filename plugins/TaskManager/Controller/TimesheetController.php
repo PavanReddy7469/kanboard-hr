@@ -43,6 +43,19 @@ class TimesheetController extends BaseController
     public function save()
     {
         $project   = $this->getProject();
+
+        /* The form has always rendered a token - $this->form->csrf() at the
+           top of timesheet/show.php - and nothing ever read it. submit(),
+           decide() and backfill() all check theirs; this one was missed,
+           which is the worst shape for this kind of gap: the token is
+           visible in the page, so it looks guarded.
+
+           checkCSRFForm() rather than the reusable variants because the
+           token is single-use and travels in the POST body, and the page is
+           reloaded by redirectToWeek() after every save, so a fresh one
+           arrives each time. */
+        $this->checkCSRFForm();
+
         $userId    = $this->getTargetUserId($project);
         $weekStart = $this->getWeekStart();
         $sheet     = $this->timesheetModel->getOrDraft($userId, $project['id'], $weekStart);

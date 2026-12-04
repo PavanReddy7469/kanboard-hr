@@ -66,9 +66,16 @@ class DeliverableController extends BaseController
     {
         $project = $this->getProject();
 
+        /* Offer only what save() will accept. The dropdown listed every
+           open task in the project, so somebody who may not report on any
+           of them was shown a full list and found out one submission
+           later. getTasksAwaitingEvidence() has always taken a user id for
+           exactly this; nobody was passing it. */
+        $mine = $this->helper->authority->isManager($project['id']) ? 0 : $this->userSession->getId();
+
         $this->response->html($this->template->render('TaskManager:deliverable/create', array(
             'project'    => $project,
-            'open_tasks' => $this->deliverableModel->getTasksAwaitingEvidence($project['id']),
+            'open_tasks' => $this->deliverableModel->getTasksAwaitingEvidence($project['id'], $mine),
             'values'     => array('task_id' => $this->request->getIntegerParam('task_id')),
             'errors'     => array(),
             'max_size'   => get_upload_max_size(),
@@ -200,6 +207,29 @@ class DeliverableController extends BaseController
 
         if (empty($task) || (int) $task['project_id'] !== (int) $project['id']) {
             $this->flash->failure(t('That task does not belong to this project.'));
+            $this->response->redirect($this->helper->url->to('DeliverableController', 'index', array('plugin' => 'TaskManager', 'project_id' => $project['id'])));
+            return;
+        }
+
+        /* Whose task it is.
+         *
+         * Belonging to the project was the only thing checked here, and
+         * this controller is in no access map - so it fell to Kanboard's
+         * PROJECT_VIEWER default, which every project role satisfies. A
+         * read-only stakeholder could therefore file a completion report
+         * against somebody else's task and push it into Review, and an
+         * Engineer could do it to work that was never theirs. The method's
+         * own description - "Record a submission from an assignee" - was
+         * the only thing saying otherwise.
+         *
+         * canSetStatus() is the same question the status pill asks, and
+         * this is the same kind of act: a completion report reports
+         * progress, and the branch below moves the task to Review. One
+         * rule, asked in both places, rather than a second one invented
+         * here that could drift from it.
+         */
+        if (! $this->helper->authority->canSetStatus($task)) {
+            $this->flash->failure(t('Only the person this task is assigned to, or a Team Lead, can submit a completion report for it.'));
             $this->response->redirect($this->helper->url->to('DeliverableController', 'index', array('plugin' => 'TaskManager', 'project_id' => $project['id'])));
             return;
         }
