@@ -2077,3 +2077,68 @@ tbody.zg-dnd > tr.zg-taskrow > td.zg-col-code .zg-code.is-expandable {
         animation: none;
     }
 }
+
+/* ---- Project members panel (PMO-003) ---------------------------------
+   The trigger sits with Filter at the right-hand end of the tab strip and
+   reads like it: icon, label, no button chrome. */
+.zg-members-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    color: var(--sb-600, #475569);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 13px;
+    border-radius: 8px;
+}
+
+.zg-members-trigger:hover { background: var(--sb-100, #f1f5f9); color: var(--sb-navy, #0f172a); }
+
+.zm-table { width: 100%; margin-bottom: 18px; }
+.zm-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--sb-500, #64748b); }
+.zm-table td { vertical-align: middle; }
+.zm-table select { margin: 0; min-width: 160px; }
+.zm-rowact { text-align: right; width: 1%; white-space: nowrap; }
+
+.zm-you {
+    margin-left: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--sb-500, #64748b);
+    background: var(--sb-100, #f1f5f9);
+    border-radius: 10px;
+    padding: 1px 7px;
+}
+
+.zm-remove {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--sb-400, #94a3b8);
+    padding: 3px 7px;
+    border-radius: 8px;
+}
+
+.zm-remove:hover { color: #991b1b; background: #fee2e2; }
+
+/* Armed, asking. Same two-step as taking a file off a task: one click
+   changes what the button says, the second one does it. */
+.zm-remove.is-confirming {
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.zm-addrow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.zm-addrow label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.zm-addrow label span { font-size: 12px; color: var(--sb-500, #64748b); font-weight: 600; }
+.zm-addrow select { margin: 0; }
+.zm-empty { color: var(--sb-500, #64748b); font-size: 13px; }
+.zm-error { margin-bottom: 14px; }
+
+/* While a change is in flight the panel is showing something that may no
+   longer be true, so it stops taking input rather than queueing clicks. */
+.zm.is-busy { opacity: .6; pointer-events: none; }

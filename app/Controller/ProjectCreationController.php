@@ -62,7 +62,17 @@ class ProjectCreationController extends BaseController
 
             if ($project_id > 0) {
                 $this->flash->success(t('Your project has been created successfully.'));
-                return $this->response->redirect($this->helper->url->to('ProjectViewController', 'show', array('project_id' => $project_id)));
+                /* Land on the project WITH the members panel open, rather
+                   than on an empty board (PMO-003). A project with nobody on
+                   it is the one state where adding people is certainly the
+                   next thing you want, and it used to be three steps away
+                   behind the gear menu. The panel is opened by
+                   project-members.js, which looks for members=1. */
+                return $this->response->redirect($this->helper->url->to('TaskGridController', 'show', array(
+                    'plugin'     => 'TaskManager',
+                    'project_id' => $project_id,
+                    'members'    => 1,
+                )));
             }
 
             $this->flash->failure(t('Unable to create your project.'));

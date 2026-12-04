@@ -98,6 +98,25 @@ $groupings = $this->gridHeader->getGroupings();
         </span>
     <?php endif ?>
 
+    <?php /* Who is on this project. It lived behind the gear menu ->
+             Configure this project -> Permissions, which is three steps of
+             navigation before the one screen you wanted (PMO-003). Team
+             Lead and above, the same people who may create a task list. */ ?>
+    <?php if ($this->authority->isManager($project['id'])): ?>
+        <?php /* Written out rather than built with $this->modal->medium():
+                 that helper takes no attributes array - the extra argument
+                 passed to it elsewhere in this codebase is silently
+                 discarded - and this link needs data-zm-open so the panel
+                 can be opened for you straight after a project is created. */ ?>
+        <a href="<?= $this->url->href('ProjectMembersController', 'show', array('plugin' => 'TaskManager', 'project_id' => $project['id'])) ?>"
+           class="js-modal-medium zg-members-trigger"
+           data-zm-open
+           title="<?= t('Who is on this project') ?>">
+            <i class="fa fa-users" aria-hidden="true"></i>
+            <span><?= t('Members') ?></span>
+        </a>
+    <?php endif ?>
+
     <a href="#" class="zf-open zg-filter-trigger" data-zf-open title="<?= t('Filter') ?>">
         <i class="fa fa-filter" aria-hidden="true"></i>
         <span><?= t('Filter') ?></span>
