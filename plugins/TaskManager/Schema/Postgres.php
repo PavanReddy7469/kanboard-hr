@@ -4,7 +4,7 @@ namespace Kanboard\Plugin\TaskManager\Schema;
 
 use PDO;
 
-const VERSION = 15;
+const VERSION = 16;
 
 function version_1(PDO $pdo)
 {
@@ -436,5 +436,107 @@ function version_15(PDO $pdo)
             $insert = $pdo->prepare('INSERT INTO settings (value, "option") VALUES (?, ?)');
             $insert->execute(array('d/m/Y', 'application_date_format'));
         }
+    }
+}
+
+
+function version_16(PDO $pdo)
+{
+    /* One-off: give the tasks that were here before PMO-004 their place in
+       the queue.
+
+       From that change onwards every new task joins the end of the queue on
+       creation, and closeGaps() keeps the queue running 1..N as work is
+       finished. Neither of those reaches backwards: closeGaps() deliberately
+       leaves a priority of 0 alone, because inventing a position for a task
+       nobody ranked is not its job. So without this, a board built before
+       today would sit there with no numbers at all and only new tasks would
+       have any.
+
+       WHAT IT TOUCHES. Only tasks that actually hold a queue position: open,
+       and not parked in the column the project uses for finished work. A
+       closed task has left the queue by definition - that is the whole rule,
+       "when P1 is closed the next one becomes P1" - so its old priority is
+       history and is left exactly as it is.
+
+       THE ORDER. Whatever ranking already exists is kept: tasks carrying a
+       priority come first, in that order, and the unnumbered ones follow in
+       id order, which is the order they were created and the order their
+       PMO-xxx codes read in. Nobody's deliberate ranking is thrown away.
+
+       Afterwards the numbers run 1..N with no gaps and no repeats, which is
+       the state closeGaps() maintains from then on. Running this twice
+       changes nothing the second time.
+
+       The three dialect files are identical here. version_15 differed only
+       because `option` is reserved in MySQL; nothing in this one needs
+       quoting. */
+
+    $doneNames = array('closed', 'done', 'complete', 'completed', 'finished');
+
+    $projects = $pdo->query('SELECT id FROM projects')->fetchAll(PDO::FETCH_COLUMN);
+
+    foreach ($projects as $projectId) {
+        $projectId = (int) $projectId;
+
+        /* The project's "finished" column, matched by name - the same rule
+           PriorityModel::getClosedColumnId() uses, so the migration and the
+           runtime agree about who is in the queue. */
+        $doneColumnId = 0;
+        $columns = $pdo->prepare('SELECT id, title FROM columns WHERE project_id = ?');
+        $columns->execute(array($projectId));
+
+        foreach ($columns->fetchAll(PDO::FETCH_ASSOC) as $column) {
+            if (in_array(strtolower(trim((string) $column['title'])), $doneNames, true)) {
+                $doneColumnId = (int) $column['id'];
+                break;
+            }
+        }
+
+        $sql    = 'SELECT id, priority FROM tasks WHERE project_id = ? AND is_active = 1';
+        $params = array($projectId);
+
+        if ($doneColumnId > 0) {
+            $sql .= ' AND column_id != ?';
+            $params[] = $doneColumnId;
+        }
+
+        $rq = $pdo->prepare($sql);
+        $rq->execute($params);
+        $tasks = $rq->fetchAll(PDO::FETCH_ASSOC);
+
+        if (empty($tasks)) {
+            continue;
+        }
+
+        /* Ranked tasks first, in their existing order; unranked behind them
+           by id. A priority of 0 sorts last rather than first - it means
+           "no position", not "position zero". */
+        usort($tasks, function ($a, $b) {
+            $left  = (int) $a['priority'] > 0 ? (int) $a['priority'] : PHP_INT_MAX;
+            $right = (int) $b['priority'] > 0 ? (int) $b['priority'] : PHP_INT_MAX;
+
+            if ($left !== $right) {
+                return $left < $right ? -1 : 1;
+            }
+
+            return (int) $a['id'] < (int) $b['id'] ? -1 : 1;
+        });
+
+        $update = $pdo->prepare('UPDATE tasks SET priority = ? WHERE id = ?');
+        $rank   = 1;
+
+        foreach ($tasks as $task) {
+            if ((int) $task['priority'] !== $rank) {
+                $update->execute(array($rank, (int) $task['id']));
+            }
+
+            $rank++;
+        }
+
+        /* The picker offers priority_start..priority_end, so a queue longer
+           than the project's scale would store numbers it could not show. */
+        $widen = $pdo->prepare('UPDATE projects SET priority_end = ? WHERE id = ? AND priority_end < ?');
+        $widen->execute(array($rank - 1, $projectId, $rank - 1));
     }
 }
