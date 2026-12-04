@@ -66,7 +66,13 @@
                         <td style="padding: 10px; text-align: right; white-space: nowrap;">
                             <?= $this->modal->medium('pencil', '', 'SubtaskController', 'edit', array('task_id' => $task['id'], 'project_id' => $task['project_id'], 'subtask_id' => $subtask['id']), 'zp-action-link') ?>
                             &nbsp;
-                            <?= $this->modal->confirm('trash-o', '', 'SubtaskController', 'confirm', array('task_id' => $task['id'], 'project_id' => $task['project_id'], 'subtask_id' => $subtask['id']), 'zp-action-link zp-action-danger') ?>
+<?php /* Only for the people SubtaskModel::remove() will let
+                                     through. It used to be drawn for anyone who could
+                                     edit the task, which on this installation meant
+                                     every Engineer, on anybody's subtask (PMO-032). */ ?>
+                            <?php if (! empty($can_remove_subtasks)): ?>
+                                <?= $this->modal->confirm('trash-o', '', 'SubtaskController', 'confirm', array('task_id' => $task['id'], 'project_id' => $task['project_id'], 'subtask_id' => $subtask['id']), 'zp-action-link zp-action-danger') ?>
+                            <?php endif ?>
                         </td>
                     <?php endif ?>
                 </tr>

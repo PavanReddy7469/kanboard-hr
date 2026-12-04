@@ -97,6 +97,45 @@ class SubtaskModel extends \Kanboard\Model\SubtaskModel
      * @param  array $values
      * @return array
      */
+    /**
+     * Deleting a subtask: Team Lead and above.
+     *
+     * Core puts SubtaskController at PROJECT_MEMBER, and
+     * checkProjectAccess() reads a custom role as PROJECT_MEMBER - so every
+     * Engineer on the project could delete any subtask on it, including
+     * subtasks of work that was never theirs. The screen offered it too,
+     * which is how it went unnoticed: it looked like a feature.
+     *
+     * That contradicts the rule the rest of this plugin enforces - an
+     * Engineer may report progress on their own work and may not remove
+     * anybody's. Creating subtasks and setting their status are unchanged;
+     * only removal is lifted to management, because it is the one that
+     * destroys somebody else's planning and cannot be undone.
+     *
+     * Here rather than in the controller because the controller is core's.
+     * The modal, the API and the bulk tools all reach this method.
+     *
+     * @param  integer $subtask_id
+     * @return boolean
+     */
+    public function remove($subtask_id)
+    {
+        /* No session means the CLI, the cron or the installer, which act as
+           the system. A browser permission must not be applied to them. */
+        if ($this->userSession->isLogged()) {
+            $subtask = $this->getById($subtask_id);
+            $task    = empty($subtask) ? array() : $this->taskFinderModel->getById($subtask['task_id']);
+
+            /* Fails closed. A permission that could not be checked is not a
+               permission that was granted. */
+            if (empty($task) || ! $this->helper->authority->isManager($task['project_id'])) {
+                return false;
+            }
+        }
+
+        return parent::remove($subtask_id);
+    }
+
     protected function applyAuthority(array $values)
     {
         /* No session means the CLI: the reminder job and the console commands

@@ -2142,3 +2142,10 @@ tbody.zg-dnd > tr.zg-taskrow > td.zg-col-code .zg-code.is-expandable {
 /* While a change is in flight the panel is showing something that may no
    longer be true, so it stops taking input rather than queueing clicks. */
 .zm.is-busy { opacity: .6; pointer-events: none; }
+
+/* A subtask's own actions, on its row in the grid (PMO-032). Muted until
+   the row is hovered: a bin on every subtask row at full strength reads as
+   the most important thing in the table, which it is not. */
+.zg-subact a { color: var(--sb-300, #cbd5e1); text-decoration: none; }
+.zg-subrow:hover .zg-subact a { color: var(--sb-400, #94a3b8); }
+.zg-subact a:hover { color: #991b1b; }

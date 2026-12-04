@@ -365,7 +365,23 @@ $sortLink = function ($column, $label) use ($base, $order, $direction) {
                                         <span class="zg-muted">&mdash;</span>
                                     <?php endif ?>
                                 </td>
-                                <td class="zg-col-priority"><span class="zg-muted">&mdash;</span></td>
+                                <td class="zg-col-priority">
+                                    <?php /* "How do I delete a sub task?" (PMO-032). It could be
+                                             done, but only from the Subtasks tab of the drawer -
+                                             nowhere near the row you were looking at. The control
+                                             is here now, on the row itself.
+
+                                             Team Lead and above: SubtaskModel::remove() refuses
+                                             everyone else, so drawing it for an Engineer would
+                                             only ever produce an Access Forbidden page. */ ?>
+                                    <?php if (! empty($can_remove_subtasks)): ?>
+                                        <span class="zg-subact">
+                                            <?= $this->modal->confirm('trash-o', '', 'SubtaskController', 'confirm', array('task_id' => $row['id'], 'project_id' => $project['id'], 'subtask_id' => $sub['id'])) ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="zg-muted">&mdash;</span>
+                                    <?php endif ?>
+                                </td>
                                 <td class="zg-col-progress"><span class="zg-muted">&mdash;</span></td>
                             </tr>
                         <?php endforeach ?>

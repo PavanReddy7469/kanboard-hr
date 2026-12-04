@@ -86,6 +86,7 @@ class TaskPanelController extends BaseController
             'assignable_users' => array(0 => t('Unassigned'))
                 + $this->projectUserRoleModel->getAssignableUsersList($task['project_id'], false),
             'can_assign'       => $this->helper->authority->canSetOwner($task),
+            'can_remove_subtasks' => $this->helper->authority->isManager($task['project_id']),
             'priority_options' => $this->getPriorityChoices($project, 0),
             'priority_classes' => $this->getPriorityChoices($project, 1),
             'can_prioritise'   => $this->helper->authority->canSetPriority($task),

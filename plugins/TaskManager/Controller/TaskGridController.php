@@ -150,6 +150,11 @@ class TaskGridController extends BaseController
            is management's even on your own task. */
         $params['can_prioritise'] = $this->helper->authority->isManager($project['id']);
 
+        /* Removing a subtask is a management act now (PMO-032), so the
+           control is only drawn for the people SubtaskModel::remove() will
+           actually let through. */
+        $params['can_remove_subtasks'] = $this->helper->authority->isManager($project['id']);
+
         /* Subtasks use Kanboard's three states rather than the project's
            columns, so the pill in a subtask row is fed from this list. */
         $params['subtask_statuses'] = $this->subtaskModel->getStatusList();
