@@ -32,10 +32,6 @@ use Kanboard\Model\TaskModel as CoreTaskModel;
  */
 class PriorityModel extends Base
 {
-    /**
-     * The automatic action that switches this on, per project.
-     */
-    const ACTION_NAME = '\Kanboard\Plugin\TaskManager\Action\PriorityEscalation';
 
     /**
      * Renumber a project's priorities so the values in use run without gaps.
@@ -238,23 +234,27 @@ class PriorityModel extends Base
     }
 
     /**
-     * Whether this project asked for it.
+     * The number a task joining the queue should take.
      *
-     * The switch is the automatic action under Project settings. Task
-     * deletion fires no event in Kanboard, so the one path that cannot go
-     * through the action has to read the same switch directly - otherwise
-     * deleting a task would renumber projects that never opted in.
+     * The queue runs from the project's scale start without gaps - that is
+     * what closeGaps() maintains - so the next free position is simply one
+     * past the end. Thirty-one tasks numbered P1..P31 make the next one
+     * P32.
+     *
+     * The project's priority_end is widened to fit on the way out. Without
+     * that the number would be stored but the picker, which offers
+     * priority_start..priority_end, would not be able to show it.
      *
      * @param  integer $projectId
-     * @return boolean
+     * @return integer
      */
-    public function isEnabledForProject($projectId)
+    public function nextRank($projectId)
     {
-        return $this->db
-            ->table(\Kanboard\Model\ActionModel::TABLE)
-            ->eq('project_id', (int) $projectId)
-            ->eq('action_name', self::ACTION_NAME)
-            ->exists();
+        $next = $this->getScaleStart($projectId) + $this->getQueueLength($projectId);
+
+        $this->widenScale($projectId, $next);
+
+        return $next;
     }
 
     /**

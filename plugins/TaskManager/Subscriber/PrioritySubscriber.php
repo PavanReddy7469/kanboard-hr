@@ -61,11 +61,7 @@ class PrioritySubscriber implements EventSubscriberInterface
             return;
         }
 
-        $priorityModel = $this->container['priorityModel'];
-
-        if ($priorityModel->isEnabledForProject($projectId)) {
-            $priorityModel->closeGaps($projectId);
-        }
+        $this->container['priorityModel']->closeGaps($projectId);
     }
 
     /**

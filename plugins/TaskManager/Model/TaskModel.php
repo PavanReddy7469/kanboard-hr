@@ -31,7 +31,7 @@ class TaskModel extends \Kanboard\Model\TaskModel
         $task   = $this->taskFinderModel->getById($task_id);
         $result = parent::remove($task_id);
 
-        if ($result && ! empty($task) && $this->priorityModel->isEnabledForProject($task['project_id'])) {
+        if ($result && ! empty($task)) {
             $this->priorityModel->closeGaps($task['project_id']);
         }
 

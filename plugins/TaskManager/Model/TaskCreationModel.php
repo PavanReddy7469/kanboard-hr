@@ -46,6 +46,19 @@ class TaskCreationModel extends \Kanboard\Model\TaskCreationModel
            has to become 0 rather than reach the row and then be corrected. */
         if (! empty($values['project_id'])) {
             $this->resolveGrouping($values, $values['project_id']);
+
+            /* Every task joins the end of the queue (PMO-004). A priority
+               here is a position, not a label, so a task without one is not
+               "unprioritised" - it is missing from the queue entirely, and
+               the first task on a project would never have become P1 by
+               itself.
+
+               Only when the caller did not choose one. A form, the API or
+               an automatic action that sets a priority has said where the
+               task goes, and closeGaps() sorts out the ties afterwards. */
+            if (empty($values['priority'])) {
+                $values['priority'] = $this->priorityModel->nextRank($values['project_id']);
+            }
         }
 
         return parent::create($values);
