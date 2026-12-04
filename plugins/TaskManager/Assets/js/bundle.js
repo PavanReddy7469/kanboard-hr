@@ -1034,4 +1034,158 @@
     });
 }());
 
+
+/* Taking a file off a task, from inside the panel.
+ *
+ * The confirmation lives in the row because the alternative - core's
+ * confirm modal - answers Yes with a redirect to the task page, which
+ * closes the panel and scrolls to the top. Clearing five stray
+ * attachments that way means navigating back to Documents five times.
+ *
+ * Still two deliberate actions, and still irreversible, so the second
+ * click has to be a decision rather than a double-click: the armed state
+ * says what it will do, and it disarms on its own after a few seconds, on
+ * Escape, and whenever anything else on the page is clicked.
+ */
+(function () {
+    'use strict';
+
+    var ARM_TIMEOUT = 4000;
+
+    var armed = null;
+    var armedTimer = null;
+
+    function statusLine() {
+        return document.querySelector('.tm-upload-status');
+    }
+
+    function say(text) {
+        var line = statusLine();
+
+        if (line) {
+            line.textContent = text;
+            line.hidden = text === '';
+        }
+    }
+
+    function disarm() {
+        if (armedTimer) {
+            window.clearTimeout(armedTimer);
+            armedTimer = null;
+        }
+
+        if (! armed) {
+            return;
+        }
+
+        armed.classList.remove('is-confirming');
+
+        /* Put back whatever was there, rather than re-typing the icon -
+           the template owns that markup and this file should not have a
+           second copy of it to keep in step. */
+        if (typeof armed.tmIcon === 'string') {
+            armed.innerHTML = armed.tmIcon;
+        }
+
+        armed = null;
+    }
+
+    function arm(button) {
+        disarm();
+
+        armed = button;
+
+        if (typeof button.tmIcon !== 'string') {
+            button.tmIcon = button.innerHTML;
+        }
+
+        button.classList.add('is-confirming');
+        button.textContent = button.getAttribute('data-tm-confirm') || 'Remove?';
+        armedTimer = window.setTimeout(disarm, ARM_TIMEOUT);
+    }
+
+    /* The group heading carries a count, and an empty group should not sit
+       there with a heading and nothing under it. */
+    function retally(group) {
+        if (! group) {
+            return;
+        }
+
+        var remaining = group.querySelectorAll('.zp-list > li').length;
+        var count = group.querySelector('.zp-doccount');
+
+        if (count) {
+            count.textContent = remaining;
+        }
+
+        if (remaining === 0) {
+            group.remove();
+        }
+    }
+
+    function remove(button) {
+        var row = button.closest('li');
+        var group = button.closest('.zp-docgroup');
+        var url = button.getAttribute('data-tm-remove-url');
+        var name = button.getAttribute('data-tm-name') || '';
+
+        if (! row || ! url) {
+            return;
+        }
+
+        disarm();
+        row.classList.add('is-removing');
+
+        window.fetch(url, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+        })
+            .then(function (r) {
+                if (! r.ok) {
+                    throw new Error('remove');
+                }
+                return r.json();
+            })
+            .then(function (data) {
+                if (! data || ! data.ok) {
+                    throw new Error('remove');
+                }
+
+                row.remove();
+                retally(group);
+                say('');
+            })
+            .catch(function () {
+                /* The row is still there on the server, so it goes back to
+                   being an ordinary row rather than vanishing optimistically
+                   and reappearing on the next load. */
+                row.classList.remove('is-removing');
+                say(name + ' ' + (button.getAttribute('data-tm-failed') || 'could not be removed'));
+            });
+    }
+
+    document.addEventListener('click', function (e) {
+        var button = e.target && e.target.closest ? e.target.closest('.tm-file-remove') : null;
+
+        if (! button) {
+            disarm();
+            return;
+        }
+
+        e.preventDefault();
+
+        if (button === armed) {
+            remove(button);
+        } else {
+            arm(button);
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            disarm();
+        }
+    });
+}());
+
 ;

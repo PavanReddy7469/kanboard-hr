@@ -161,18 +161,23 @@
                             <?php /* A reference link two sections up has always had
                                      a remove control; an uploaded file never did, so
                                      anything attached by mistake could only be taken
-                                     off through core's own task page. Same confirm
-                                     modal core uses, so the "are you sure" and the
-                                     permission check are both core's. */ ?>
-                            <?= $this->url->link(
-                                '<i class="fa fa-trash-o" aria-hidden="true"></i>',
-                                'TaskFileController',
-                                'confirm',
-                                array('task_id' => $task['id'], 'project_id' => $task['project_id'], 'file_id' => $file['id']),
-                                false,
-                                'zp-action-link zp-action-danger js-modal-confirm',
-                                t('Remove this file')
-                            ) ?>
+                                     off through core's own task page.
+
+                                     It asks here rather than in core's confirm modal
+                                     because that modal's Yes ends in a redirect to
+                                     the task page - which closes this panel and
+                                     scrolls to the top, so removing five files meant
+                                     finding your way back to Documents five times.
+                                     The question is the same, asked in the row. */ ?>
+                            <button type="button"
+                                    class="zp-action-link zp-action-danger tm-file-remove"
+                                    data-tm-remove-url="<?= $this->url->href('DescriptionUploadController', 'remove', array('plugin' => 'TaskManager', 'task_id' => $task['id'], 'project_id' => $task['project_id'], 'file_id' => $file['id'], 'csrf_token' => $this->app->getToken()->getReusableCSRFToken())) ?>"
+                                    data-tm-confirm="<?= t('Remove?') ?>"
+                                    data-tm-failed="<?= t('could not be removed') ?>"
+                                    data-tm-name="<?= $this->text->e($file['name']) ?>"
+                                    title="<?= t('Remove this file') ?>">
+                                <i class="fa fa-trash-o" aria-hidden="true"></i>
+                            </button>
                         <?php endif ?>
                     </div>
                 </li>

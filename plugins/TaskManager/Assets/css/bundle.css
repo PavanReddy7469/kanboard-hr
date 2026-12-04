@@ -915,6 +915,24 @@
     word-break: break-word;
 }
 
+/* ---- Removing an attachment from the panel ---------------------------
+   The armed state has to read as a question, not as a second icon, or the
+   second click is a reflex rather than an answer. */
+.tm-file-remove.is-confirming {
+    background: #fee2e2;
+    color: #991b1b;
+    border-radius: 10px;
+    padding: 1px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.zp-list > li.is-removing {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
 /* ---- dashboard.css ---- */
 /* SUPERBEE project dashboard.
    Tokens come from plugins/Superbee/Assets/css/tokens.css; nothing here

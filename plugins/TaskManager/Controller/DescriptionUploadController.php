@@ -48,6 +48,59 @@ class DescriptionUploadController extends BaseController
     /**
      * @access public
      */
+    /**
+     * Take a file off a task without leaving the panel you are looking at.
+     *
+     * Core's route is TaskFileController::confirm -> ::remove, and remove()
+     * ends in a redirect to TaskViewController::show. From the grid's side
+     * panel that is not a small annoyance: it throws you out of the panel,
+     * onto a different page, at the top - so clearing five stray
+     * attachments meant finding the task, opening it, scrolling to
+     * Documents and confirming, five times over.
+     *
+     * The confirmation has not been dropped; it moved into the row. The
+     * button asks once, in place, and the row disappears when the server
+     * says it is gone.
+     *
+     * @access public
+     */
+    public function remove()
+    {
+        $task = $this->getTask();
+        $this->checkReusableGETCSRFParam();
+
+        /* The same permission core puts on TaskFileController::remove, read
+           through the access map rather than restated. This endpoint is a
+           second door onto the same room, not a wider one. */
+        if (! $this->helper->user->hasProjectAccess('TaskFileController', 'remove', $task['project_id'])) {
+            $this->response->json(array('message' => t('You are not allowed to remove files from this task.')), 403);
+            return;
+        }
+
+        $file = $this->taskFileModel->getById($this->request->getIntegerParam('file_id'));
+
+        /* A file id arrives in a URL and names a row in a table shared by
+           every task in the installation, so it has to be checked against
+           the task that was opened. Core's own remove() reads
+           $file['task_id'] without first checking that $file is anything,
+           which on PHP 8 is a warning followed by a comparison against
+           null. */
+        if (empty($file) || (int) $file['task_id'] !== (int) $task['id']) {
+            $this->response->json(array('message' => t('That file is not attached to this task.')), 404);
+            return;
+        }
+
+        if (! $this->taskFileModel->remove($file['id'])) {
+            $this->response->json(array('message' => t('Unable to remove this file.')), 500);
+            return;
+        }
+
+        $this->response->json(array(
+            'ok'      => true,
+            'file_id' => (int) $file['id'],
+        ));
+    }
+
     public function upload()
     {
         $task = $this->getTask();
