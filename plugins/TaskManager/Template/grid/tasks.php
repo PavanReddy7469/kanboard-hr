@@ -73,6 +73,16 @@ $sortLink = function ($column, $label) use ($base, $order, $direction) {
 
     <?php else: ?>
 
+    <?php
+    /* Dragging a task from one list into another. Only offered to whoever
+       may manage lists, and only on the task-list grouping - the status,
+       owner and priority groupings have no $meta and dropping a row into
+       one of those would be asking the page to change a field the drag
+       does not name. */
+    $canDragTasks = ! empty($can_manage_lists);
+    $moveToken    = $canDragTasks ? $this->app->getToken()->getReusableCSRFToken() : '';
+    $moveBase     = $this->url->href('TaskGroupController', 'move', array('plugin' => 'TaskManager', 'project_id' => $project['id']));
+    ?>
     <div class="zg-scroll">
         <table class="zg-table zg-table-tasks">
             <thead>
@@ -112,8 +122,33 @@ $sortLink = function ($column, $label) use ($base, $order, $direction) {
                 $meta       = $group['meta'];
                 $foldKey    = empty($meta) ? '' : $group['key'];
                 $rowClass   = $foldKey === '' ? '' : 'tree-row '.$foldKey;
+
+                /* The totals belong on the tbody because they are not
+                   recountable from the rows: $meta counts the WHOLE list
+                   while the rows on screen are one page of it. A move
+                   adjusts them by one rather than recounting. */
+                $isListGroup = $canDragTasks && ! empty($meta);
                 ?>
+                <?php if ($isListGroup): ?>
+                    <?php
+                    /* The "N of M done" sentence is translated, and its word
+                       order is not ours to assume, so it is rendered here
+                       once with two numbers that cannot occur and the script
+                       substitutes them. t('%d of %d done') with no arguments
+                       is not an option: t() ends in sprintf(), and a format
+                       with placeholders and nothing to fill them is an
+                       ArgumentCountError - fatal on PHP 8, which is how the
+                       task edit form went down once already. */
+                    $doneTemplate = t('%d of %d done', 987654321, 123456789);
+                    ?>
+                <tbody class="zg-dnd"
+                       data-zg-list="<?= (int) $meta['task_list_id'] ?>"
+                       data-zg-total="<?= (int) $meta['total'] ?>"
+                       data-zg-closed="<?= (int) $meta['closed'] ?>"
+                       data-zg-donelabel="<?= $this->text->e($doneTemplate) ?>">
+                <?php else: ?>
                 <tbody>
+                <?php endif ?>
                     <?php if ($groupLabel !== '' && empty($meta)): ?>
                         <tr class="zg-grouprow">
                             <td colspan="10">
@@ -168,7 +203,8 @@ $sortLink = function ($column, $label) use ($base, $order, $direction) {
                     <?php endif ?>
 
                     <?php foreach ($groupRows as $row): ?>
-                        <tr class="<?= $rowClass ?> <?= $row['is_overdue'] ? 'is-overdue' : '' ?> <?= $row['is_active'] ? '' : 'is-closed' ?>">
+                        <tr class="<?= $rowClass ?> <?= $isListGroup ? 'zg-taskrow' : '' ?> <?= $row['is_overdue'] ? 'is-overdue' : '' ?> <?= $row['is_active'] ? '' : 'is-closed' ?>"
+                            <?php if ($isListGroup): ?>data-zg-task="<?= (int) $row['id'] ?>" data-zg-move-url="<?= $this->text->e($moveBase.'&task_id='.(int) $row['id'].'&csrf_token='.$moveToken) ?>"<?php endif ?>>
                             <td class="zg-col-code">
                                 <?php if (! empty($row['subtasks'])): ?>
                                     <?php /* The id doubles as the disclosure control: click it to

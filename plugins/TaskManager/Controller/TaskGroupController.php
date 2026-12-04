@@ -132,6 +132,77 @@ class TaskGroupController extends BaseController
     }
 
     /**
+     * Re-file a task into another list, from a drag on the grid.
+     *
+     * Only the LIST changes. The grid has no per-list ordering of its own -
+     * rows come back sorted by whichever column heading was clicked, through
+     * GridModel::sortRows() - so there is no position for a drop to save,
+     * and the front end refuses a drag that stays inside one list rather
+     * than animating a move that the next page load would undo.
+     *
+     * The write goes through taskModificationModel rather than touching the
+     * column, so TaskGroupingTrait::resolveGrouping() runs: a list belongs
+     * to a milestone, the overview looks a task up at
+     * [milestone_id][task_list_id], and a task filed under a list whose
+     * milestone it does not share is looked for somewhere nothing renders.
+     * Dropping a task into a list under a different milestone therefore
+     * moves its milestone too, which is the same rule TaskListModel::update()
+     * applies when a whole list is moved.
+     *
+     * Team Lead and above, via getProjectForLead(): re-filing work is
+     * planning, and an Engineer cannot create or delete a list either. The
+     * check is here and not in the model because task_list_id is not one of
+     * the fields stripFieldsBeyondAuthority() guards - the edit form and the
+     * API write it too, under their own rules.
+     */
+    public function move()
+    {
+        $project = $this->getProjectForLead();
+        $this->checkReusableGETCSRFParam();
+
+        $task = $this->taskFinderModel->getById($this->request->getIntegerParam('task_id'));
+
+        if (empty($task) || (int) $task['project_id'] !== (int) $project['id']) {
+            throw new AccessForbiddenException(t('Task not found in this project.'));
+        }
+
+        $listId = $this->request->getIntegerParam('task_list_id');
+        $label  = t('Not in any list');
+
+        /* 0 is a real destination - the unfiled group at the foot of the
+           grid - not a missing one. Any other id has to be a list in THIS
+           project: it arrives in a URL, and the groups drawn on the page are
+           not the only thing that can send one. */
+        if ($listId > 0) {
+            $list = $this->taskListModel->getById($listId);
+
+            if (empty($list) || (int) $list['project_id'] !== (int) $project['id']) {
+                throw new AccessForbiddenException(t('Task list not found in this project.'));
+            }
+
+            $label = $list['title'];
+        }
+
+        if ((int) $task['task_list_id'] !== $listId) {
+            $saved = $this->taskModificationModel->update(array(
+                'id'           => $task['id'],
+                'task_list_id' => $listId,
+            ));
+
+            if (! $saved) {
+                $this->response->status(400);
+                return;
+            }
+        }
+
+        $this->response->json(array(
+            'ok'           => true,
+            'task_list_id' => $listId,
+            'label'        => $label,
+        ));
+    }
+
+    /**
      * @return array
      * @throws AccessForbiddenException
      */

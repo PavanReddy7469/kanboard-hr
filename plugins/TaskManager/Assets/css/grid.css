@@ -2014,3 +2014,66 @@ body.zf-open { overflow: hidden; }
 /* The tick, for its second and a half. Green says it worked without needing
    the word beside it. */
 .zp-head-icon.is-copied { color: var(--sb-closed-fg); }
+
+/* ---- Dragging a task between lists (PMO-026) --------------------------
+   Only the id cell is a handle, so the title link, the status pill and the
+   owner pill all still behave like what they are. The grab cursor is the
+   only thing advertising that the row moves, so it is on the cell rather
+   than the row. */
+tbody.zg-dnd > tr.zg-taskrow > td.zg-col-code {
+    cursor: grab;
+}
+
+tbody.zg-dnd > tr.zg-taskrow > td.zg-col-code:active {
+    cursor: grabbing;
+}
+
+/* The expander inside the handle is a button, which jQuery UI already
+   refuses to start a drag from; it should not look draggable either. */
+tbody.zg-dnd > tr.zg-taskrow > td.zg-col-code .zg-code.is-expandable {
+    cursor: pointer;
+}
+
+.zg-table-tasks tr.ui-sortable-helper {
+    display: table;
+    background: var(--sb-surface, #ffffff);
+    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.35);
+    border-radius: 8px;
+    opacity: 0.96;
+}
+
+/* Where it will land. A table row cannot carry a dashed outline reliably
+   across browsers, so the mark is a filled band the height of a row. */
+.zg-table-tasks tr.zg-dropmark {
+    height: 34px;
+    background: #eef2ff;
+    outline: 2px dashed #a5b4fc;
+    outline-offset: -3px;
+}
+
+/* Saving, saved, and refused. The failure state has to be visible without
+   being read, because the row has just jumped back to where it started and
+   that on its own looks like the drag missed. */
+.zg-table-tasks tr.is-moving {
+    opacity: 0.55;
+}
+
+.zg-table-tasks tr.is-moved > td {
+    animation: zg-move-settle 0.9s ease-out;
+}
+
+.zg-table-tasks tr.is-move-failed > td {
+    background: #fee2e2;
+    transition: background 0.3s ease-out;
+}
+
+@keyframes zg-move-settle {
+    from { background: #dcfce7; }
+    to   { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .zg-table-tasks tr.is-moved > td {
+        animation: none;
+    }
+}
