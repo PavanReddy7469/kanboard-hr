@@ -78,6 +78,16 @@ class Plugin extends Base
             '\Kanboard\Plugin\TaskManager\Notification\MailNotification'
         );
 
+        /* "Email digest" as a third delivery method, beside Email and Web.
+           Each person picks it for themselves in their notification
+           settings; nobody's delivery changes until they do. Events it
+           holds are drained by taskmanager:digests at 09:15 and 16:15. */
+        $this->container['userNotificationTypeModel']->setType(
+            \Kanboard\Plugin\TaskManager\Notification\DigestNotification::TYPE,
+            t('Email digest (9:15 and 16:15)'),
+            '\Kanboard\Plugin\TaskManager\Notification\DigestNotification'
+        );
+
         /* The daily reminder job.
            Guarded on the SAPI because $this->container['cli'] is a Pimple
            factory that builds the whole Symfony Console application the
@@ -85,6 +95,7 @@ class Plugin extends Base
            web request to support one that only ever runs from cron. */
         if (PHP_SAPI === 'cli') {
             $this->container['cli']->add(new \Kanboard\Plugin\TaskManager\Console\SendRemindersCommand($this->container));
+            $this->container['cli']->add(new \Kanboard\Plugin\TaskManager\Console\SendDigestsCommand($this->container));
         }
 
         /* Replaces core's 'user' helper so a person reads as "NAME (EMP ID)".
@@ -255,7 +266,7 @@ class Plugin extends Base
                fires no event, so it is the only way to close the hole a
                delete leaves in the priority queue. PriorityModel holds that
                renumbering, shared with the automatic action. */
-            'Plugin\TaskManager\Model' => array('ProjectModel', 'UserModel', 'TaskModel', 'PriorityModel', 'TaskDuplicationModel', 'TaskStatusModel', 'TaskCreationModel', 'TaskModificationModel', 'TaskPositionModel', 'SubtaskModel', 'MilestoneModel', 'TaskListModel', 'DependencyModel', 'TimesheetModel', 'TimeEntryModel', 'RoleSeedModel', 'DashboardModel', 'GridModel', 'DeliverableModel', 'ReminderModel', 'MailerModel', 'TaskFileModel'),
+            'Plugin\TaskManager\Model' => array('ProjectModel', 'UserModel', 'TaskModel', 'PriorityModel', 'TaskDuplicationModel', 'TaskStatusModel', 'TaskCreationModel', 'TaskModificationModel', 'TaskPositionModel', 'SubtaskModel', 'MilestoneModel', 'TaskListModel', 'DependencyModel', 'TimesheetModel', 'TimeEntryModel', 'RoleSeedModel', 'DashboardModel', 'GridModel', 'DeliverableModel', 'ReminderModel', 'MailerModel', 'TaskFileModel', 'NotificationQueueModel'),
         );
     }
 

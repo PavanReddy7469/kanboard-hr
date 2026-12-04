@@ -250,6 +250,97 @@ class MailerModel extends Base
      * @param  integer $userId
      * @return boolean
      */
+    /**
+     * Fold a queue of events into one list per task.
+     *
+     * Seven events across two tasks is two blocks of reading, not seven.
+     * Anything that carries no task - a project or a user event - is
+     * gathered under a single "Elsewhere" entry rather than dropped, so a
+     * digest never silently omits something that happened.
+     *
+     * Only the fields the template prints are returned. The queue holds
+     * whole event payloads, and handing a mail template an open-ended array
+     * is how a notification ends up showing a column it was never meant to.
+     *
+     * @access public
+     * @param  array $rows  as NotificationQueueModel::getPending() returns
+     * @return array
+     */
+    public function groupDigestEvents(array $rows)
+    {
+        $groups = array();
+
+        foreach ($rows as $row) {
+            $data = isset($row['event_data']) && is_array($row['event_data']) ? $row['event_data'] : array();
+            $task = isset($data['task']) && is_array($data['task']) ? $data['task'] : array();
+
+            $taskId = isset($task['id']) ? (int) $task['id'] : 0;
+            $key    = $taskId > 0 ? 'task-'.$taskId : 'other';
+
+            if (! isset($groups[$key])) {
+                $groups[$key] = array(
+                    'task_id'   => $taskId,
+                    'reference' => isset($task['reference']) ? (string) $task['reference'] : '',
+                    'title'     => isset($task['title']) ? (string) $task['title'] : t('Elsewhere on your projects'),
+                    'project'   => isset($data['task']['project_name']) ? (string) $data['task']['project_name'] : '',
+                    'changes'   => array(),
+                );
+            }
+
+            $groups[$key]['changes'][] = array(
+                'label' => $this->describeDigestEvent($row['event_name']),
+                'when'  => (int) $row['date_creation'],
+                'who'   => isset($data['author']) ? (string) $data['author'] : '',
+            );
+        }
+
+        /* Tasks first, "Elsewhere" last - it is the least interesting thing
+           in the mail and should not open it. */
+        if (isset($groups['other'])) {
+            $other = $groups['other'];
+            unset($groups['other']);
+            $groups['other'] = $other;
+        }
+
+        return array_values($groups);
+    }
+
+    /**
+     * An event name in words.
+     *
+     * Falls back to the raw name rather than to "Updated": a digest that
+     * calls everything an update tells the reader nothing, and an event
+     * this does not recognise is a sign somebody added one.
+     *
+     * @access public
+     * @param  string $eventName
+     * @return string
+     */
+    public function describeDigestEvent($eventName)
+    {
+        $names = array(
+            'task.create'          => t('Created'),
+            'task.update'          => t('Edited'),
+            'task.close'           => t('Closed'),
+            'task.open'            => t('Reopened'),
+            'task.move.column'     => t('Status changed'),
+            'task.move.position'   => t('Reordered'),
+            'task.move.swimlane'   => t('Moved'),
+            'task.move.project'    => t('Moved to another project'),
+            'task.assignee_change' => t('Assignee changed'),
+            'task.overdue'         => t('Overdue'),
+            'task.file.create'     => t('File attached'),
+            'subtask.create'       => t('Subtask added'),
+            'subtask.update'       => t('Subtask updated'),
+            'subtask.delete'       => t('Subtask removed'),
+            'comment.create'       => t('Comment added'),
+            'comment.update'       => t('Comment edited'),
+            'comment.delete'       => t('Comment removed'),
+        );
+
+        return isset($names[$eventName]) ? $names[$eventName] : $eventName;
+    }
+
     public function enableNotifications($userId)
     {
         $userId = (int) $userId;

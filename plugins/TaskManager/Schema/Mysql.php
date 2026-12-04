@@ -4,7 +4,7 @@ namespace Kanboard\Plugin\TaskManager\Schema;
 
 use PDO;
 
-const VERSION = 17;
+const VERSION = 18;
 
 function version_1(PDO $pdo)
 {
@@ -581,4 +581,38 @@ function version_17(PDO $pdo)
      */
 
     $pdo->exec('ALTER TABLE subtasks ADD COLUMN description TEXT');
+}
+
+
+function version_18(PDO $pdo)
+{
+    /* The queue behind the twice-a-day digest.
+     *
+     * Kanboard mails one notification per event. Four column changes in a
+     * minute is four emails, which is how a sender teaches people to ignore
+     * it - and then the one that mattered is ignored too.
+     *
+     * A row per person per event, drained at 09:15 and 16:15 and deleted.
+     * Not user_has_unread_notifications: that table is the in-app bell, and
+     * marking its rows read to send a digest would clear the bell as a side
+     * effect.
+     *
+     * event_data is the serialised event payload, the same array the mail
+     * templates already take. It is written by the notifier and read only
+     * by the job that sends the digest.
+     *
+     * The three dialect files differ only in the integer and text types.
+     */
+
+    $pdo->exec('CREATE TABLE taskmanager_notification_queue (
+        id INT NOT NULL AUTO_INCREMENT,
+        user_id INT NOT NULL,
+        event_name VARCHAR(100) NOT NULL,
+        event_data TEXT,
+        date_creation INT NOT NULL DEFAULT 0,
+        PRIMARY KEY (id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB CHARSET=utf8mb4');
+
+    $pdo->exec('CREATE INDEX taskmanager_queue_user_idx ON taskmanager_notification_queue(user_id)');
 }
