@@ -175,7 +175,7 @@ class TaskGridController extends BaseController
         if ($mode === GridModel::MODE_GANTT) {
             $params += $this->getGanttParams($project, $view);
         } elseif ($mode === GridModel::MODE_KANBAN) {
-            $params += $this->getKanbanParams($project, $view);
+            $params += $this->getKanbanParams($project, $view, $search);
         } else {
             $rows = $this->gridModel->getTaskRows($project['id'], $view, $search, $order, $direction);
             $page = $this->gridModel->paginate($rows, $this->request->getIntegerParam('page', 1));
@@ -244,13 +244,16 @@ class TaskGridController extends BaseController
      * @param  string $view
      * @return array
      */
-    protected function getKanbanParams(array $project, $view)
+    protected function getKanbanParams(array $project, $view, $search = '')
     {
-        $search = $this->gridModel->getSearchQueryForView($view);
+        /* The same lexer the list uses, including the filter panel's date
+           range tokens - without those, dueFrom/dueTo arrive as unknown
+           words and the board quietly matches nothing. */
+        $query = $this->gridModel->getBoardSearchQuery($view, $search);
 
         return array(
-            'swimlanes' => $this->taskLexer
-                ->build($search)
+            'swimlanes' => $this->gridModel->lexerWithDateBounds()
+                ->build($query)
                 ->format($this->boardFormatter->withProjectId($project['id'])),
             'board_private_refresh_interval' => $this->configModel->get('board_private_refresh_interval'),
             'board_highlight_period'         => $this->configModel->get('board_highlight_period'),

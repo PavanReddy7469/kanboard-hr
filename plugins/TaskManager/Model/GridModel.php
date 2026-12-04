@@ -135,6 +135,65 @@ class GridModel extends Base
     }
 
     /**
+     * A lexer that understands the filter panel's date ranges.
+     *
+     * The four extra tokens have to be registered BEFORE build(), because
+     * build() parses the input and hands back a QueryBuilder - a filter
+     * added after it would never see a token. See DateBoundFilter for why
+     * neither due:>= twice nor dueRange:a..b can do this.
+     *
+     * Shared because the board needs exactly the same lexer as the list.
+     * It was written inline in getTaskRowsForProjects(), which is how the
+     * board ended up without it (PMO-004's neighbour, PMO-031).
+     *
+     * @return \Kanboard\Core\Filter\LexerBuilder
+     */
+    public function lexerWithDateBounds()
+    {
+        $lexerBuilder = $this->taskLexer;
+
+        foreach ($this->dateBoundTokens() as $attribute => $bound) {
+            $lexerBuilder->withFilter(
+                DateBoundFilter::getInstance()
+                    ->configure($attribute, $bound[0], $bound[1])
+                    ->setDateParser($this->dateParser)
+            );
+        }
+
+        return $lexerBuilder;
+    }
+
+    /**
+     * What the board should be showing.
+     *
+     * The board used to be built from the view alone - Open, Closed, All -
+     * so the search box and every chip in the filter panel were collected,
+     * put in the URL, and then ignored. The list and the board were reading
+     * two different questions (PMO-031).
+     *
+     * A search REPLACES the view rather than narrowing it, which is what
+     * the list already does: an advanced filter there goes down the lexer
+     * path and the view's own clause is never applied. The two have to
+     * agree, or switching between List and Board would change the answer.
+     *
+     * It also cannot be an AND. The view contributes status:open and the
+     * panel's Status row contributes status terms of its own, and
+     * LexerBuilder::applyFilters() wraps a token seen twice in an
+     * OrCriteria - so combining them would widen the result instead of
+     * narrowing it, which is the bug PMO-022 was.
+     *
+     * @param  string $view
+     * @param  string $search
+     * @return string
+     */
+    public function getBoardSearchQuery($view, $search = '')
+    {
+        $search = trim((string) $search);
+
+        return $search !== '' ? $search : $this->getSearchQueryForView($view);
+    }
+
+    /**
      * Group-by options on the Tasks grid.
      *
      * @return array
@@ -389,23 +448,7 @@ class GridModel extends Base
                 /* TaskProjectsFilter, not TaskProjectFilter: the plural one
                    takes the whole scope, so one project and twelve go down
                    the same path. */
-                $lexerBuilder = $this->taskLexer;
-
-                /* Four extra tokens so the panel's two date rows can express a
-                   range. withFilter() must be called on the LexerBuilder
-                   BEFORE build(), because build() parses the input and returns
-                   the QueryBuilder - a filter added after it would never see a
-                   token. See DateBoundFilter for why neither due:>= twice nor
-                   dueRange:a..b can do this. */
-                foreach ($this->dateBoundTokens() as $attribute => $bound) {
-                    $lexerBuilder->withFilter(
-                        DateBoundFilter::getInstance()
-                            ->configure($attribute, $bound[0], $bound[1])
-                            ->setDateParser($this->dateParser)
-                    );
-                }
-
-                $lexerBuilder = $lexerBuilder
+                $lexerBuilder = $this->lexerWithDateBounds()
                     ->build($search)
                     ->withFilter(new \Kanboard\Filter\TaskProjectsFilter($projectIds));
                 $tasks = $lexerBuilder->getQuery()->findAll();
