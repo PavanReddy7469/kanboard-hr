@@ -4,7 +4,7 @@ namespace Kanboard\Plugin\TaskManager\Schema;
 
 use PDO;
 
-const VERSION = 16;
+const VERSION = 17;
 
 function version_1(PDO $pdo)
 {
@@ -539,4 +539,26 @@ function version_16(PDO $pdo)
         $widen = $pdo->prepare('UPDATE projects SET priority_end = ? WHERE id = ? AND priority_end < ?');
         $widen->execute(array($rank - 1, $projectId, $rank - 1));
     }
+}
+
+
+function version_17(PDO $pdo)
+{
+    /* Subtasks get a description.
+     *
+     * The creation form asked for a title, an assignee and two dates and
+     * nothing else, because there was nowhere to put anything else: core's
+     * subtasks table has no description column. A subtask could be named
+     * and scheduled but never explained, so what it actually required went
+     * into the title or into somebody's head.
+     *
+     * TEXT and nullable. MySQL will not take a DEFAULT on a TEXT column
+     * before 8.0.13, so the column arrives NULL on existing rows and every
+     * reader treats NULL and '' alike - there is no difference between a
+     * subtask written before today and one somebody left blank.
+     *
+     * The three dialect files are identical here; nothing needs quoting.
+     */
+
+    $pdo->exec('ALTER TABLE subtasks ADD COLUMN description TEXT');
 }

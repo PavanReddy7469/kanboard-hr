@@ -26,21 +26,23 @@ $canAssign = $this->authority->canAssignSubtask($task['project_id']);
     <h2><?= t('Edit a sub-task') ?></h2>
 </div>
 
-<form method="post" action="<?= $this->url->href('SubtaskController', 'update', array('task_id' => $task['id'], 'subtask_id' => $subtask['id'])) ?>" autocomplete="off">
+<form class="tm-subform" method="post" action="<?= $this->url->href('SubtaskController', 'update', array('task_id' => $task['id'], 'subtask_id' => $subtask['id'])) ?>" autocomplete="off">
     <?= $this->form->csrf() ?>
 
     <?= $this->subtask->renderTitleField($values, $errors, array('autofocus')) ?>
 
-    <div class="form-columns" style="display: flex; gap: 16px; margin-top: 12px; margin-bottom: 6px;">
-        <div style="flex: 1;">
+    <?= $this->subtask->renderDescriptionField($values, $errors) ?>
+
+    <div class="form-columns">
+        <div class="tm-subcol">
             <?= $this->subtask->renderStatusField($status_list, $values, $errors) ?>
         </div>
         <?php if ($canAssign): ?>
-            <div style="flex: 1;">
+            <div class="tm-subcol">
                 <?= $this->subtask->renderAssigneeField($users_list, $values, $errors) ?>
             </div>
         <?php else: ?>
-            <div style="flex: 1;">
+            <div class="tm-subcol">
                 <?php /* Shown, not editable: who holds the work is worth
                          knowing even when you may not change it, and an empty
                          column beside Status reads like something failed. */ ?>
@@ -53,11 +55,11 @@ $canAssign = $this->authority->canAssignSubtask($task['project_id']);
         <?php endif ?>
     </div>
 
-    <div class="form-columns" style="display: flex; gap: 16px; margin-top: 10px; margin-bottom: 12px;">
-        <div style="flex: 1;">
+    <div class="form-columns">
+        <div class="tm-subcol">
             <?= $this->subtask->renderStartDateField($values, $errors) ?>
         </div>
-        <div style="flex: 1;">
+        <div class="tm-subcol">
             <?= $this->subtask->renderDueDateField($values, $errors) ?>
         </div>
     </div>

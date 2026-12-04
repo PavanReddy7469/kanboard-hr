@@ -47,6 +47,28 @@ class SubtaskHelper extends \Kanboard\Helper\SubtaskHelper
      * @param  array $attributes
      * @return string
      */
+    /**
+     * What the subtask actually involves.
+     *
+     * Core has no such field - its subtasks carry a title and nothing else -
+     * so this and the column behind it are ours (version_17). A subtask that
+     * can be named and scheduled but not explained pushes the explanation
+     * into the title, which is why some of them read like paragraphs.
+     *
+     * @param  array $values
+     * @param  array $errors
+     * @param  array $attributes
+     * @return string
+     */
+    public function renderDescriptionField(array $values, array $errors = array(), array $attributes = array())
+    {
+        $attributes = array_merge(array('tabindex="3"'), $attributes);
+
+        return $this->helper->form->label(t('Description'), 'description')
+            .$this->helper->form->textarea('description', $values, $errors, $attributes, 'tm-subdesc')
+            .'<p class="form-help">'.t('Optional. What this involves, or how to tell it is finished.').'</p>';
+    }
+
     public function renderStartDateField(array $values, array $errors = array(), array $attributes = array())
     {
         $attributes = array_merge(array('tabindex="4"'), $attributes);

@@ -928,3 +928,83 @@
     opacity: 0.5;
     pointer-events: none;
 }
+
+/* ---- The subtask forms -------------------------------------------------
+   Every select in this application is floated: the Essential plugin's
+   stylesheet carries a bare `select { float: left }`. A block element after
+   one therefore does not start on a new line - it is squeezed into whatever
+   horizontal space the float leaves. In the Add a sub-task modal that was
+   43 pixels, so Start date and Due date stacked up in a sliver beside the
+   assignee with their inputs cut to 40px.
+
+   Clearing is done on .form-columns rather than by un-floating selects
+   globally: that float is years old and other screens may be leaning on it,
+   and a two-column row is the only place it actually breaks. */
+.form-columns {
+    clear: both;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    margin: 10px 0;
+}
+
+.tm-subcol {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Inside these forms a field fills its column. The selector is deliberately
+   one step stronger than essential.css's
+   `input[type="text"]:not(.input-addon-field).form-date`, which pins a date
+   field to 150px and would otherwise win. */
+form.tm-subform input[type="text"]:not(.input-addon-field),
+form.tm-subform select,
+form.tm-subform textarea {
+    float: none;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-right: 0;
+}
+
+/* The title is a bulk field - one subtask per line - but 200px of empty box
+   above everything else made the form look like it was mostly a text
+   editor. Three lines is enough to see that more than one is allowed. */
+form.tm-subform #form-title {
+    height: 78px;
+    min-height: 78px;
+}
+
+form.tm-subform textarea.tm-subdesc {
+    height: 120px;
+    min-height: 120px;
+}
+
+/* "Me" sits on its own line under the assignee, because the select now
+   fills its column. Un-floating it is what stops it being dragged along by
+   the select's float and landing somewhere unrelated. */
+form.tm-subform .assign-me {
+    float: none;
+    white-space: nowrap;
+}
+
+form.tm-subform .form-help {
+    margin: 4px 0 12px;
+}
+
+/* An empty column exists only to hold the grid; it must not collect
+   whitespace height. */
+form.tm-subform .tm-subcol:empty {
+    padding: 0;
+}
+
+/* A subtask's description, shown under its title in the drawer's list. */
+.zp-subdesc {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--sb-500, #64748b);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

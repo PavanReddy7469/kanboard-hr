@@ -12,16 +12,32 @@
     </p>
 <?php endif ?>
 
-<form method="post" action="<?= $this->url->href('SubtaskController', 'save', array('task_id' => $task['id'])) ?>" autocomplete="off">
+<?php /* tm-subform: the widths and the float-clearing live in the
+         stylesheet rather than in style attributes here. Every select in
+         this application is float:left - a bare `select { float: left }` in
+         the Essential plugin's CSS - so a block element after one gets
+         squeezed into whatever width is left over. That is why the two date
+         fields used to arrive 40px wide in a 43px column beside the
+         assignee. */ ?>
+<form class="tm-subform" method="post" action="<?= $this->url->href('SubtaskController', 'save', array('task_id' => $task['id'])) ?>" autocomplete="off">
     <?= $this->form->csrf() ?>
 
     <?= $this->subtask->renderBulkTitleField($values, $errors, array('autofocus')) ?>
-    <?= $this->subtask->renderAssigneeField($users_list, $values, $errors) ?>
-    <div class="form-columns" style="display: flex; gap: 16px;">
-        <div style="flex: 1;">
+
+    <?= $this->subtask->renderDescriptionField($values, $errors) ?>
+
+    <div class="form-columns">
+        <div class="tm-subcol">
+            <?= $this->subtask->renderAssigneeField($users_list, $values, $errors) ?>
+        </div>
+        <div class="tm-subcol"></div>
+    </div>
+
+    <div class="form-columns">
+        <div class="tm-subcol">
             <?= $this->subtask->renderStartDateField($values, $errors) ?>
         </div>
-        <div style="flex: 1;">
+        <div class="tm-subcol">
             <?= $this->subtask->renderDueDateField($values, $errors) ?>
         </div>
     </div>

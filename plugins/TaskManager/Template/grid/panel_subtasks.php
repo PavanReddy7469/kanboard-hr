@@ -41,6 +41,14 @@
                         <span style="font-weight: 600; color: <?= $isDone ? '#94a3b8; text-decoration: line-through;' : '#1e293b;' ?>">
                             <?= $this->text->e($subtask['title']) ?>
                         </span>
+                        <?php /* Shown here because a field you can fill and
+                                 never read back is worse than no field. The
+                                 column is nullable and arrived NULL on every
+                                 subtask written before version_17, so NULL
+                                 and '' have to look the same. */ ?>
+                        <?php if (trim((string) (isset($subtask['description']) ? $subtask['description'] : '')) !== ''): ?>
+                            <span class="zp-subdesc"><?= $this->text->e($subtask['description']) ?></span>
+                        <?php endif ?>
                     </td>
 
                     <!-- Assignee -->
