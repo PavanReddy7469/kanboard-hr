@@ -67,12 +67,19 @@
             <p style="color: #64748b; font-size: 0.88rem; margin: 0;"><?= t('Try searching for a different keyword or create a new user account.') ?></p>
         </div>
     <?php else: ?>
+        <?php
+            /* One query for the whole page. A lookup inside the row loop
+               would have been a query per person on a page whose entire
+               job is to list everybody. */
+            $participation = $this->helper->people->participation(array_column($paginator->getCollection(), 'id'));
+        ?>
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);">
             
             <!-- Table Header -->
-            <div style="display: grid; grid-template-columns: 2.5fr 1.5fr 1.5fr 1.2fr 1.5fr; padding: 12px 20px; background: #f8fafc; border-bottom: 1.5px solid #e2e8f0; font-size: 0.75rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">
+            <div style="display: grid; grid-template-columns: 2.2fr 1.15fr 2fr 1fr 0.95fr 1.15fr; padding: 12px 20px; background: #f8fafc; border-bottom: 1.5px solid #e2e8f0; font-size: 0.75rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">
                 <div><?= t('Member') ?></div>
                 <div><?= t('Role') ?></div>
+                <div><?= t('Projects') ?></div>
                 <div><?= t('Status') ?></div>
                 <div><?= t('2FA Security') ?></div>
                 <div style="text-align: right;"><?= t('Actions') ?></div>
@@ -88,7 +95,7 @@
                     $isActive = ($u['is_active'] == 1);
                     $has2fa = ($u['twofactor_activated'] == 1);
                 ?>
-                <div class="sb-hover-row" style="display: grid; grid-template-columns: 2.5fr 1.5fr 1.5fr 1.2fr 1.5fr; padding: 16px 20px; border-bottom: 1px solid #f1f5f9; align-items: center; transition: background 0.15s;">
+                <div class="sb-hover-row" style="display: grid; grid-template-columns: 2.2fr 1.15fr 2fr 1fr 0.95fr 1.15fr; padding: 16px 20px; border-bottom: 1px solid #f1f5f9; align-items: center; transition: background 0.15s;">
                     
                     <!-- Member Name & Avatar -->
                     <div style="display: flex; align-items: center; gap: 12px;">
@@ -114,6 +121,35 @@
                             <i class="fa <?= $isAdmin ? 'fa-shield' : ($isManager ? 'fa-briefcase' : 'fa-user') ?>" style="font-size: 0.7rem;"></i>
                             <?= $this->text->e($roleLabel) ?>
                         </span>
+                    </div>
+
+                    <!-- Project Participation -->
+                    <div>
+                        <?php
+                            $memberOf = isset($participation[(int) $u['id']]) ? $participation[(int) $u['id']] : array();
+                            $summary  = $this->helper->people->summarise($memberOf);
+                        ?>
+                        <?php if (empty($memberOf)): ?>
+                            <span style="font-size: 0.78rem; color: #94a3b8; font-style: italic;"><?= t('No projects') ?></span>
+                        <?php else: ?>
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center;">
+                                <?php foreach ($summary['shown'] as $p): ?>
+                                    <?php
+                                        $chipTitle = $p['name'].' — '.$this->helper->people->roleLabel($p['role']);
+                                        if (! $p['is_active']) {
+                                            $chipTitle .= ' — '.t('Inactive');
+                                        }
+                                    ?>
+                                    <a href="<?= $this->url->href('TaskGridController', 'show', array('plugin' => 'TaskManager', 'project_id' => $p['id'])) ?>" title="<?= $this->text->e($chipTitle) ?>" style="display: inline-flex; align-items: center; gap: 5px; max-width: 150px; font-size: 0.73rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; text-decoration: none; <?= $p['is_active'] ? '' : 'opacity: 0.55;' ?>">
+                                        <span style="width: 6px; height: 6px; border-radius: 50%; background: <?= $this->helper->people->roleTone($p['role']) ?>; flex: 0 0 auto;"></span>
+                                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><?= $this->text->e($p['name']) ?></span>
+                                    </a>
+                                <?php endforeach ?>
+                                <?php if ($summary['hidden'] > 0): ?>
+                                    <span title="<?= $this->text->e($summary['overflow']) ?>" style="font-size: 0.73rem; font-weight: 700; padding: 3px 8px; border-radius: 12px; background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; cursor: default;">+<?= $summary['hidden'] ?></span>
+                                <?php endif ?>
+                            </div>
+                        <?php endif ?>
                     </div>
 
                     <!-- Status -->

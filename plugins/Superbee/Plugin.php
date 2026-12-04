@@ -18,6 +18,7 @@ class Plugin extends Base
     public function initialize()
     {
         $this->helper->register('shell', '\Kanboard\Plugin\Superbee\Helper\ShellHelper');
+        $this->helper->register('people', '\Kanboard\Plugin\Superbee\Helper\PeopleHelper');
 
         $this->template->setTemplateOverride('header', 'Superbee:header');
 
