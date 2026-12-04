@@ -28,6 +28,9 @@
      */
     var STORE = 'tm-panel-tab-';
 
+    /* What the drawer is currently showing, so it can be re-fetched. */
+    var lastUrl = '';
+
     function paramOf(url, name) {
         var match = new RegExp('[?&]' + name + '=([^&#]+)').exec(url || '');
         return match ? decodeURIComponent(match[1]) : '';
@@ -77,6 +80,7 @@
 
     function open(url, restoring) {
         remember(url);
+        lastUrl = url;
         build();
         panel.innerHTML = '<div class="zp-loading">&hellip;</div>';
         document.body.classList.add('zp-open');
@@ -164,6 +168,18 @@
             close();
         }
     });
+
+    /* Reload the drawer's contents in place, keeping the tab you are on.
+     *
+     * panel-modal.js calls this after a save that used to reload the whole
+     * page. Exposed rather than exported because the two files are
+     * concatenated into one bundle but are otherwise strangers.
+     */
+    window.tmRefreshTaskPanel = function () {
+        if (lastUrl && document.body.classList.contains('zp-open')) {
+            open(lastUrl, true);
+        }
+    };
 
     /* Auto-open task drawer when task_id and project_id are in the URL */
     function checkAutoOpen() {

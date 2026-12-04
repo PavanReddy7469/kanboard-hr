@@ -32,6 +32,7 @@ $bundles = array(
         'plugins/TaskManager/Assets/js/grid.js',
         'plugins/TaskManager/Assets/js/grid-dnd.js',
         'plugins/TaskManager/Assets/js/task-panel.js',
+        'plugins/TaskManager/Assets/js/panel-modal.js',
         'plugins/TaskManager/Assets/js/status-select.js',
         'plugins/TaskManager/Assets/js/description-upload.js',
     ),
