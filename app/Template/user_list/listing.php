@@ -73,6 +73,12 @@
                job is to list everybody. */
             $participation = $this->helper->people->participation(array_column($paginator->getCollection(), 'id'));
         ?>
+        <?php if ($this->helper->people->participationIsFiltered()): ?>
+            <div style="display: flex; align-items: center; gap: 9px; margin-bottom: 14px; padding: 10px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.8rem; color: #64748b;">
+                <i class="fa fa-info-circle" style="color: #6366f1; font-size: 0.9rem;" aria-hidden="true"></i>
+                <span><?= t('Under Projects you see only the projects you are a member of yourself. An administrator sees every project.') ?></span>
+            </div>
+        <?php endif ?>
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);">
             
             <!-- Table Header -->
@@ -139,9 +145,10 @@
                                         if (! $p['is_active']) {
                                             $chipTitle .= ' — '.t('Inactive');
                                         }
+                                        $tone = $this->helper->people->roleStyle($p['role']);
                                     ?>
-                                    <a href="<?= $this->url->href('TaskGridController', 'show', array('plugin' => 'TaskManager', 'project_id' => $p['id'])) ?>" title="<?= $this->text->e($chipTitle) ?>" style="display: inline-flex; align-items: center; gap: 5px; max-width: 150px; font-size: 0.73rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; text-decoration: none; <?= $p['is_active'] ? '' : 'opacity: 0.55;' ?>">
-                                        <span style="width: 6px; height: 6px; border-radius: 50%; background: <?= $this->helper->people->roleTone($p['role']) ?>; flex: 0 0 auto;"></span>
+                                    <a href="<?= $this->url->href('TaskGridController', 'show', array('plugin' => 'TaskManager', 'project_id' => $p['id'])) ?>" title="<?= $this->text->e($chipTitle) ?>" style="display: inline-flex; align-items: center; gap: 5px; max-width: 150px; font-size: 0.73rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: <?= $tone['bg'] ?>; color: <?= $tone['text'] ?>; border: 1px solid <?= $tone['border'] ?>; text-decoration: none; <?= $p['is_active'] ? '' : 'opacity: 0.55;' ?>">
+                                        <span style="width: 6px; height: 6px; border-radius: 50%; background: <?= $tone['dot'] ?>; flex: 0 0 auto;"></span>
                                         <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><?= $this->text->e($p['name']) ?></span>
                                     </a>
                                 <?php endforeach ?>

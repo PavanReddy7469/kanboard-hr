@@ -150,29 +150,53 @@ class PeopleHelper extends Base
     }
 
     /**
-     * The chip's dot colour.
+     * The chip's colours.
      *
-     * Only three, and only where the role string actually tells us
-     * something: a custom role's NAME cannot be read for capability, so
-     * 'Team Lead' and 'Engineer' both get the ordinary member colour and
-     * the chip's tooltip carries the real name. Guessing from the word
-     * "lead" would be a colour that lies.
+     * A tint rather than a dot, because the first version of this coloured
+     * a 6px dot indigo for a manager and blue for everybody else, and at
+     * that size those are the same colour. The palette is the one the
+     * Roles Guide modal on this same page already uses - gold for a
+     * manager, blue for a member, grey for a viewer - so the legend and
+     * the table agree.
+     *
+     * A custom role's NAME says nothing about what it may do, so 'Team
+     * Lead' and 'Engineer' both take the member tint and the tooltip
+     * carries the real name. Reading capability out of the word "lead"
+     * would be a colour that lies.
      *
      * @access public
      * @param  string $role
-     * @return string
+     * @return array
      */
-    public function roleTone($role)
+    public function roleStyle($role)
     {
         if ($role === Role::PROJECT_MANAGER) {
-            return '#6366f1';
+            return array('bg' => '#fffbeb', 'border' => '#fde68a', 'text' => '#92400e', 'dot' => '#eab308');
         }
 
         if ($role === Role::PROJECT_VIEWER) {
-            return '#94a3b8';
+            return array('bg' => '#f8fafc', 'border' => '#e2e8f0', 'text' => '#64748b', 'dot' => '#94a3b8');
         }
 
-        return '#3b82f6';
+        return array('bg' => '#eff6ff', 'border' => '#bfdbfe', 'text' => '#1e40af', 'dot' => '#3b82f6');
+    }
+
+    /**
+     * Whether this viewer is being shown a partial answer.
+     *
+     * An administrator sees every membership. Everybody else sees only
+     * projects they are in themselves - and for somebody who is in none,
+     * that is a whole column of "No projects" that reads as a bug rather
+     * than as a rule. The listing says so instead of leaving them to guess.
+     *
+     * Costs no query: it is the same test visibleProjectIds() makes first.
+     *
+     * @access public
+     * @return boolean
+     */
+    public function participationIsFiltered()
+    {
+        return ! $this->userSession->isAdmin();
     }
 
     /**
